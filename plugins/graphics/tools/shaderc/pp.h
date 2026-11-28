@@ -3,9 +3,10 @@
  * License: https://github.com/bkaradzic/bx/blob/master/LICENSE
  */
 
-#ifndef BX_PP_H_HEADER_GUARD
-#define BX_PP_H_HEADER_GUARD
+#ifndef FROST_PP_H_HEADER_GUARD
+#define FROST_PP_H_HEADER_GUARD
 
+#include <frost/frost.h>
 #include <bx/filepath.h>
 #include <bx/readerwriter.h>
 #include <bx/string.h>
@@ -38,7 +39,7 @@ namespace shaderc
 	/// the filesystem and stays reentrant. One `Preprocessor` instance is one independent unit
 	/// of work.
 	///
-	struct BX_NO_VTABLE PreprocessorCallbackI
+	struct FROST_NO_VTABLE PreprocessorCallbackI
 	{
 		///
 		virtual ~PreprocessorCallbackI() = 0;
@@ -100,7 +101,7 @@ namespace shaderc
 	///
 	class Preprocessor
 	{
-		BX_CLASS(Preprocessor
+		FROST_CLASS(Preprocessor
 			, NO_DEFAULT_CTOR
 			, NO_COPY
 			);
@@ -163,4 +164,4 @@ namespace shaderc
 
 } // namespace shaderc
 
-#endif // BX_PP_H_HEADER_GUARD
+#endif // FROST_PP_H_HEADER_GUARD

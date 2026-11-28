@@ -3,19 +3,20 @@
  * License: https://github.com/bkaradzic/bgfx/blob/master/LICENSE
  */
 
+#include <frost/frost.h>
 #include "shaderc.h"
 
 #if SHADERC_CONFIG_HAS_TINT && SHADERC_CONFIG_HAS_GLSLANG
 
 #include <iostream> // std::cout
 
-BX_PRAGMA_DIAGNOSTIC_PUSH()
-BX_PRAGMA_DIAGNOSTIC_IGNORED_MSVC(4100) // error C4100: 'inclusionDepth' : unreferenced formal parameter
-BX_PRAGMA_DIAGNOSTIC_IGNORED_MSVC(4265) // error C4265: 'spv::spirvbin_t': class has virtual functions, but destructor is not virtual
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wattributes") // warning: attribute ignored
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wdeprecated-declarations") // warning: ‘MSLVertexAttr’ is deprecated
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wtype-limits") // warning: comparison of unsigned expression in ‘< 0’ is always false
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wshadow") // warning: declaration of 'userData' shadows a member of 'glslang::TShader::Includer::IncludeResult'
+FROST_PRAGMA_DIAGNOSTIC_PUSH()
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_MSVC(4100) // error C4100: 'inclusionDepth' : unreferenced formal parameter
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_MSVC(4265) // error C4265: 'spv::spirvbin_t': class has virtual functions, but destructor is not virtual
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wattributes") // warning: attribute ignored
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wdeprecated-declarations") // warning: ‘MSLVertexAttr’ is deprecated
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wtype-limits") // warning: comparison of unsigned expression in ‘< 0’ is always false
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wshadow") // warning: declaration of 'userData' shadows a member of 'glslang::TShader::Includer::IncludeResult'
 #define SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS
 #include <spirv_common.hpp>
 #include <spirv_msl.hpp>
@@ -31,7 +32,7 @@ BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wshadow") // warning: declaration of 'u
 #include <spirv-tools/optimizer.hpp>
 
 #include <tint/api/tint.h>
-BX_PRAGMA_DIAGNOSTIC_POP()
+FROST_PRAGMA_DIAGNOSTIC_POP()
 
 namespace bgfx
 {
@@ -207,7 +208,7 @@ namespace bgfx { namespace wgsl
 			;
 
 		default:
-			BX_ASSERT(false, "Unknown texture dimension %d", _dim);
+			FROST_ASSERT(false, "Unknown texture dimension %d", _dim);
 			break;
 		}
 
@@ -259,7 +260,7 @@ namespace bgfx { namespace wgsl
 		bgfx::TextureFormat::Unknown,   // spv::ImageFormatR64ui = 40
 		bgfx::TextureFormat::Unknown,   // spv::ImageFormatR64i = 41
 	};
-	static_assert(BX_COUNTOF(s_textureFormats) == spv::ImageFormatR64i+1, "");
+	static_assert(FROST_COUNTOF(s_textureFormats) == spv::ImageFormatR64i+1, "");
 
 	static EShLanguage getLang(char _p)
 	{
@@ -301,7 +302,7 @@ namespace bgfx { namespace wgsl
 		"a_texcoord14",
 		"a_texcoord15",
 	};
-	static_assert(bgfx::Attrib::Count == BX_COUNTOF(s_attribName) );
+	static_assert(bgfx::Attrib::Count == FROST_COUNTOF(s_attribName) );
 
 	bgfx::Attrib::Enum toAttribEnum(const bx::StringView& _name)
 	{
@@ -367,7 +368,7 @@ namespace bgfx { namespace wgsl
 			bx::write(_shaderWriter, un.texDimension, &err);
 			bx::write(_shaderWriter, un.texFormat, &err);
 
-			BX_TRACE("%s, %s, %d, %d, %d"
+			FROST_TRACE("%s, %s, %d, %d, %d"
 				, un.name.c_str()
 				, getUniformTypeName(UniformType::Enum(un.type & ~kUniformMask))
 				, un.num
@@ -452,7 +453,7 @@ namespace bgfx { namespace wgsl
 
 	static bool compile(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messageWriter, bool _firstPass)
 	{
-		BX_UNUSED(_version);
+		FROST_UNUSED(_version);
 
 		bx::ErrorAssert messageErr;
 
@@ -492,7 +493,7 @@ namespace bgfx { namespace wgsl
 		const char* shaderStrings[] = { _code.c_str() };
 		shader->setStrings(
 			  shaderStrings
-			, BX_COUNTOF(shaderStrings)
+			, FROST_COUNTOF(shaderStrings)
 			);
 		bool compiled = shader->parse(&resourceLimits
 			, 110
@@ -586,7 +587,7 @@ namespace bgfx { namespace wgsl
 
 							// add to samplers
 
-							for (uint32_t ii = 0; ii < BX_COUNTOF(s_samplerTypes); ++ii)
+							for (uint32_t ii = 0; ii < FROST_COUNTOF(s_samplerTypes); ++ii)
 							{
 								if (!bx::findIdentifierMatch(strLine, s_samplerTypes[ii]).isEmpty() )
 								{
@@ -958,7 +959,7 @@ namespace bgfx
 {
 	bool compileWgslShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messageWriter)
 	{
-		BX_UNUSED(_options, _version, _code, _shaderWriter);
+		FROST_UNUSED(_options, _version, _code, _shaderWriter);
 		bx::Error messageErr;
 		bx::write(_messageWriter, &messageErr, "WGSL compiler (tint) is not compiled in.\n");
 		return false;

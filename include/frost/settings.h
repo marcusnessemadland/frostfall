@@ -31,6 +31,10 @@ namespace frost
 		///
 		StringView get(const StringView& _name) const;
 
+		/// Enumerate properties in one section without knowing its schema.
+		uint32_t getPropertyCount(const StringView& _section) const;
+		StringView getPropertyName(const StringView& _section, uint32_t _index) const;
+
 		///
 		void set(const StringView& _name, const StringView& _value = "");
 

@@ -55,6 +55,8 @@ namespace frost
 		struct Section
 		{
 			StringView name;
+			uint32_t hash;
+			int32_t next;
 			Property*  props;
 			uint32_t   count;
 			uint32_t   capacity;
@@ -66,6 +68,8 @@ namespace frost
 			m_sections  = NULL;
 			m_count     = 0;
 			m_capacity  = 0;
+			m_buckets = NULL;
+			m_bucketCount = 0;
 
 			clear();
 		}
@@ -81,6 +85,9 @@ namespace frost
 			}
 
 			m_capacity = 0;
+			free(m_allocator, m_buckets);
+			m_buckets = NULL;
+			m_bucketCount = 0;
 		}
 
 		void clear()
@@ -168,17 +175,36 @@ namespace frost
 
 		int32_t findSection(const StringView& _name) const
 		{
-			for (uint32_t ss = 0; ss < m_count; ++ss)
+			if (m_bucketCount == 0) return kInvalid;
+			const uint32_t hash = nameHash(_name);
+			for (int32_t ss = m_buckets[hash & (m_bucketCount - 1)]; ss != kInvalid; ss = m_sections[ss].next)
 			{
 				const StringView& name = m_sections[ss].name;
 
-				if (isEqual(name, _name, false) )
+				if (m_sections[ss].hash == hash && isEqual(name, _name, false) )
 				{
 					return int32_t(ss);
 				}
 			}
 
 			return kInvalid;
+		}
+		static uint32_t nameHash(const StringView& name)
+		{
+			uint32_t hash = 2166136261u;
+			for (int32_t i = 0; i < name.getLength(); ++i) { hash ^= uint8_t(name.getPtr()[i]); hash *= 16777619u; }
+			return hash;
+		}
+		void rebuildIndex(uint32_t count)
+		{
+			m_buckets = static_cast<int32_t*>(realloc(m_allocator, m_buckets, count * sizeof(int32_t)));
+			m_bucketCount = count;
+			memSet(m_buckets, 0xff, count * sizeof(int32_t));
+			for (uint32_t i = 0; i < m_count; ++i)
+			{
+				const auto bucket = m_sections[i].hash & (count - 1);
+				m_sections[i].next = m_buckets[bucket]; m_buckets[bucket] = int32_t(i);
+			}
 		}
 
 		int32_t addSection(const StringView& _name)
@@ -191,11 +217,20 @@ namespace frost
 
 			Section& section = m_sections[m_count];
 			section.name     = settingsAlloc(m_allocator, _name);
+			section.hash = nameHash(_name);
 			section.props    = NULL;
 			section.count    = 0;
 			section.capacity = 0;
 
-			return int32_t(m_count++);
+			const int32_t index = int32_t(m_count++);
+			if (m_bucketCount == 0 || m_count * 4 > m_bucketCount * 3)
+				rebuildIndex(m_bucketCount == 0 ? 16 : m_bucketCount * 2);
+			else
+			{
+				const auto bucket = section.hash & (m_bucketCount - 1);
+				section.next = m_buckets[bucket]; m_buckets[bucket] = index;
+			}
+			return index;
 		}
 
 		void removeSection(int32_t _section)
@@ -214,6 +249,7 @@ namespace frost
 			}
 
 			--m_count;
+			rebuildIndex(m_bucketCount);
 		}
 
 		int32_t findProperty(int32_t _section, const StringView& _name) const
@@ -381,12 +417,15 @@ namespace frost
 			}
 
 			m_count = 0;
+			if (m_bucketCount) memSet(m_buckets, 0xff, m_bucketCount * sizeof(int32_t));
 		}
 
 		AllocatorI* m_allocator;
 		Section*    m_sections;
 		uint32_t    m_count;
 		uint32_t    m_capacity;
+		int32_t*    m_buckets;
+		uint32_t    m_bucketCount;
 	};
 
 	Settings::Settings(AllocatorI* _allocator, const void* _data, uint32_t _len)
@@ -426,6 +465,18 @@ namespace frost
 		const int32_t section = m_ini->find(_name, propertyName);
 
 		return m_ini->getPropertyValue(section, m_ini->findProperty(section, propertyName) );
+	}
+
+	uint32_t Settings::getPropertyCount(const StringView& _section) const
+	{
+		const int32_t index = _section.isEmpty() ? Ini::kGlobal : m_ini->findSection(_section);
+		return index < 0 ? 0 : m_ini->m_sections[index].count;
+	}
+	StringView Settings::getPropertyName(const StringView& _section, uint32_t _index) const
+	{
+		const int32_t index = _section.isEmpty() ? Ini::kGlobal : m_ini->findSection(_section);
+		return index < 0 || _index >= m_ini->m_sections[index].count
+			? StringView() : m_ini->m_sections[index].props[_index].name;
 	}
 
 	void Settings::set(const StringView& _name, const StringView& _value)

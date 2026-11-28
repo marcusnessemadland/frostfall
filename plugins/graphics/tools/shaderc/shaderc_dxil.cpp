@@ -3,14 +3,15 @@
  * License: https://github.com/bkaradzic/bgfx/blob/master/LICENSE
  */
 
+#include <frost/frost.h>
 #include "shaderc.h"
 #include <bx/os.h>
 
 #if SHADERC_CONFIG_HAS_DXC
 
-#if BX_PLATFORM_WINDOWS
+#if FROST_PLATFORM_WINDOWS
 #	include <windows.h>
-#endif // BX_PLATFORM_WINDOWS
+#endif // FROST_PLATFORM_WINDOWS
 
 #ifndef _Maybenull_
 #	define _Maybenull_
@@ -20,13 +21,13 @@
 #	define _In_bytecount_(size)
 #endif // _In_bytecount_
 
-BX_PRAGMA_DIAGNOSTIC_PUSH()
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wattributes") // warning: 'uuid' attribute directive ignored
+FROST_PRAGMA_DIAGNOSTIC_PUSH()
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wattributes") // warning: 'uuid' attribute directive ignored
 #include <unknwnbase.h>
 #include <dxcapi.h>
 #include <winapifamily.h>
 #include <d3d12shader.h>
-BX_PRAGMA_DIAGNOSTIC_POP()
+FROST_PRAGMA_DIAGNOSTIC_POP()
 
 #include "shader.h"
 
@@ -88,7 +89,7 @@ namespace bgfx { namespace dxil
 		{ bgfx::Attrib::TexCoord15, "TEXCOORD",    15 },
 		{ bgfx::Attrib::Count,      "",             0 },
 	};
-	static_assert(BX_COUNTOF(s_remapInputSemantic) == bgfx::Attrib::Count + 1);
+	static_assert(FROST_COUNTOF(s_remapInputSemantic) == bgfx::Attrib::Count + 1);
 
 	const RemapInputSemantic& findInputSemantic(const char* _name, uint8_t _index)
 	{
@@ -128,7 +129,7 @@ namespace bgfx { namespace dxil
 
 	UniformType::Enum findUniformType(const D3D12_SHADER_TYPE_DESC& constDesc)
 	{
-		for (uint32_t ii = 0; ii < BX_COUNTOF(s_uniformRemap); ++ii)
+		for (uint32_t ii = 0; ii < FROST_COUNTOF(s_uniformRemap); ++ii)
 		{
 			const UniformRemap& remap = s_uniformRemap[ii];
 
@@ -212,13 +213,13 @@ namespace bgfx { namespace dxil
 	Dxc load()
 	{
 		const char* dxcCompilerDllName =
-#if BX_PLATFORM_WINDOWS
+#if FROST_PLATFORM_WINDOWS
 			"dxcompiler.dll"
-#elif BX_PLATFORM_LINUX
+#elif FROST_PLATFORM_LINUX
 			"libdxcompiler.so"
 #else
 			"dxcompiler???"
-#endif // BX_PLATFORM_
+#endif // FROST_PLATFORM_
 			;
 
 		HRESULT hr = E_FAIL;
@@ -231,14 +232,14 @@ namespace bgfx { namespace dxil
 
 		if (NULL == dxc.dll)
 		{
-			BX_TRACE("Error: Unable to open %s shader compiler.\n", dxcCompilerDll.getCPtr() );
+			FROST_TRACE("Error: Unable to open %s shader compiler.\n", dxcCompilerDll.getCPtr() );
 			return Dxc{};
 		}
 
 		DxcCreateInstanceProc DxcCreateInstance = bx::dlsym<DxcCreateInstanceProc>(dxc.dll, "DxcCreateInstance");
 		if (NULL == DxcCreateInstance)
 		{
-			BX_TRACE("Error: Symbol 'DxcCreateInstance' not found.\n");
+			FROST_TRACE("Error: Symbol 'DxcCreateInstance' not found.\n");
 
 			unload(dxc);
 			return Dxc{};
@@ -247,7 +248,7 @@ namespace bgfx { namespace dxil
 		hr = DxcCreateInstance(CLSID_DxcCompiler, IID_IDxcCompiler3, (void**)&dxc.compiler3);
 		if (FAILED(hr) )
 		{
-			BX_TRACE("Error: DxcCreateInstance IID_IDxcCompiler3 failed 0x%08x\n", (uint32_t)hr);
+			FROST_TRACE("Error: DxcCreateInstance IID_IDxcCompiler3 failed 0x%08x\n", (uint32_t)hr);
 
 			unload(dxc);
 			return Dxc{};
@@ -256,7 +257,7 @@ namespace bgfx { namespace dxil
 		hr = DxcCreateInstance(CLSID_DxcUtils, IID_IDxcUtils, (void**)&dxc.utils);
 		if (FAILED(hr) )
 		{
-			BX_TRACE("Error: DxcCreateInstance IID_IDxcUtils failed 0x%08x\n", (uint32_t)hr);
+			FROST_TRACE("Error: DxcCreateInstance IID_IDxcUtils failed 0x%08x\n", (uint32_t)hr);
 
 			unload(dxc);
 			return Dxc{};
@@ -279,10 +280,10 @@ namespace bgfx { namespace dxil
 			return false;
 		}
 
-		BX_TRACE("Creator: %s 0x%08x", desc.Creator, desc.Version);
-		BX_TRACE("Num constant buffers: %d", desc.ConstantBuffers);
+		FROST_TRACE("Creator: %s 0x%08x", desc.Creator, desc.Version);
+		FROST_TRACE("Num constant buffers: %d", desc.ConstantBuffers);
 
-		BX_TRACE("Input:");
+		FROST_TRACE("Input:");
 
 		if (_vshader) // Only care about input semantic on vertex shaders
 		{
@@ -290,7 +291,7 @@ namespace bgfx { namespace dxil
 			{
 				D3D12_SIGNATURE_PARAMETER_DESC spd;
 				_shaderReflection->GetInputParameterDesc(ii, &spd);
-				BX_TRACE("\t%2d: %s%d, vt %d, ct %d, mask %x, reg %d"
+				FROST_TRACE("\t%2d: %s%d, vt %d, ct %d, mask %x, reg %d"
 					, ii
 					, spd.SemanticName
 					, spd.SemanticIndex
@@ -309,12 +310,12 @@ namespace bgfx { namespace dxil
 			}
 		}
 
-		BX_TRACE("Output:");
+		FROST_TRACE("Output:");
 		for (uint32_t ii = 0; ii < desc.OutputParameters; ++ii)
 		{
 			D3D12_SIGNATURE_PARAMETER_DESC spd;
 			_shaderReflection->GetOutputParameterDesc(ii, &spd);
-			BX_TRACE("\t%2d: %s%d, %d, %d", ii, spd.SemanticName, spd.SemanticIndex, spd.SystemValueType, spd.ComponentType);
+			FROST_TRACE("\t%2d: %s%d, %d, %d", ii, spd.SemanticName, spd.SemanticIndex, spd.SystemValueType, spd.ComponentType);
 		}
 
 		for (uint32_t ii = 0, num = bx::min(1, desc.ConstantBuffers); ii < num; ++ii)
@@ -327,7 +328,7 @@ namespace bgfx { namespace dxil
 
 			if (SUCCEEDED(hr) )
 			{
-				BX_TRACE("%s, %d, vars %d, size %d"
+				FROST_TRACE("%s, %d, vars %d, size %d"
 					, bufferDesc.Name
 					, bufferDesc.Type
 					, bufferDesc.Variables
@@ -362,7 +363,7 @@ namespace bgfx { namespace dxil
 								un.regCount = uint16_t(bx::alignUp(varDesc.Size, 16) / 16);
 								_uniforms.push_back(un);
 
-								BX_TRACE("\t%s, %d, size %d, flags 0x%08x, %d (used)"
+								FROST_TRACE("\t%s, %d, size %d, flags 0x%08x, %d (used)"
 									, varDesc.Name
 									, varDesc.StartOffset
 									, varDesc.Size
@@ -377,7 +378,7 @@ namespace bgfx { namespace dxil
 									unusedUniforms.push_back(varDesc.Name);
 								}
 
-								BX_TRACE("\t%s, unknown type", varDesc.Name);
+								FROST_TRACE("\t%s, unknown type", varDesc.Name);
 							}
 						}
 					}
@@ -385,7 +386,7 @@ namespace bgfx { namespace dxil
 			}
 		}
 
-		BX_TRACE("Bound:");
+		FROST_TRACE("Bound:");
 
 		std::unordered_map<std::string, uint8_t> textureDimension;
 
@@ -425,7 +426,7 @@ namespace bgfx { namespace dxil
 				}
 				else if (D3D_SIT_SAMPLER == bindDesc.Type)
 				{
-					BX_TRACE("\t%s, %d, %d, %d"
+					FROST_TRACE("\t%s, %d, %d, %d"
 						, bindDesc.Name
 						, bindDesc.Type
 						, bindDesc.BindPoint
@@ -502,7 +503,7 @@ namespace bgfx { namespace dxil
 
 			if (_options.optimize)
 			{
-				const uint32_t optimization = bx::min(_options.optimizationLevel, BX_COUNTOF(s_optimizationLevel) - 1);
+				const uint32_t optimization = bx::min(_options.optimizationLevel, FROST_COUNTOF(s_optimizationLevel) - 1);
 				args[numArgs++] = s_optimizationLevel[optimization];
 			}
 			else
@@ -529,7 +530,7 @@ namespace bgfx { namespace dxil
 				args[numArgs++] = L"-Qstrip_rootsignature";
 			}
 
-			BX_ASSERT(numArgs < BX_COUNTOF(args), "");
+			FROST_ASSERT(numArgs < FROST_COUNTOF(args), "");
 
 			IDxcResult* dxcResult = NULL;
 			hr = _dxc.compiler3->Compile(
@@ -543,7 +544,7 @@ namespace bgfx { namespace dxil
 
 			if (FAILED(hr) )
 			{
-				BX_TRACE("Compile failed %x", hr);
+				FROST_TRACE("Compile failed %x", hr);
 				return false;
 			}
 
@@ -553,7 +554,7 @@ namespace bgfx { namespace dxil
 			{
 				bx::write(_messageWriter, &messageErr, "Status: %x\n", hr);
 
-				BX_TRACE("%s\n", _code.c_str() );
+				FROST_TRACE("%s\n", _code.c_str() );
 
 				IDxcBlobUtf8* dxcErrors = NULL;
 				dxcResult->GetOutput(DXC_OUT_ERRORS, IID_IDxcBlobUtf8, (void**)&dxcErrors, NULL);
@@ -687,7 +688,7 @@ namespace bgfx { namespace dxil
 					bx::write(_shaderWriter, un.texDimension, &err);
 					bx::write(_shaderWriter, un.texFormat, &err);
 
-					BX_TRACE("%s, %s, %d, %d, %d"
+					FROST_TRACE("%s, %s, %d, %d, %d"
 						, un.name.c_str()
 						, getUniformTypeName(UniformType::Enum(un.type & ~kUniformMask))
 						, un.num
@@ -776,7 +777,7 @@ namespace bgfx
 {
 	bool compileDxilShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messageWriter)
 	{
-		BX_UNUSED(_options, _version, _code, _shaderWriter);
+		FROST_UNUSED(_options, _version, _code, _shaderWriter);
 		bx::Error messageErr;
 		bx::write(_messageWriter, &messageErr, "DXIL compiler is not compiled in or not supported on this platform.\n");
 		return false;

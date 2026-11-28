@@ -2,7 +2,12 @@ cmake_dependent_option(FROST_BUILD_TOOLS_SCENEC "Build scene compiler." ON "FROS
 
 cmake_dependent_option(FROST_BUILD_TOOLS_UNREALC "Build Unreal glTF scene converter." ON "FROST_BUILD_TOOLS;NOT CMAKE_CROSSCOMPILING" OFF)
 
-add_library(scene src/scene.cpp include/scene.h)
+add_library(scene
+	src/scene.cpp
+	src/world.h
+	include/scene/scene.h
+	include/scene/plugin.h
+)
 target_link_libraries(scene PUBLIC frost graphics)
 target_include_directories(scene PUBLIC
 	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

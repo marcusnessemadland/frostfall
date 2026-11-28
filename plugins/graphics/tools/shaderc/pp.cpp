@@ -3,6 +3,7 @@
  * License: https://github.com/bkaradzic/bx/blob/master/LICENSE
  */
 
+#include <frost/frost.h>
 #include "pp.h"
 
 #include <bx/allocator.h>
@@ -103,7 +104,7 @@ namespace shaderc
 
 		class Arena
 		{
-			BX_CLASS(Arena
+			FROST_CLASS(Arena
 				, NO_DEFAULT_CTOR
 				, NO_COPY
 				);
@@ -201,7 +202,7 @@ namespace shaderc
 			bx::StringView concat(const bx::StringView& _lhs, const bx::StringView& _rhs)
 			{
 				const bx::StringView parts[] = { _lhs, _rhs };
-				return concat(parts, BX_COUNTOF(parts) );
+				return concat(parts, FROST_COUNTOF(parts) );
 			}
 
 			void reset()
@@ -263,7 +264,7 @@ namespace shaderc
 
 		class Lexer
 		{
-			BX_CLASS(Lexer
+			FROST_CLASS(Lexer
 				, NO_DEFAULT_CTOR
 				, NO_COPY
 				);
@@ -471,7 +472,7 @@ namespace shaderc
 				while (spliceJoins(_isPart) )
 				{
 					const bx::StringView parts[] = { _lexeme, _accept() };
-					_lexeme = m_arena.concat(parts, BX_COUNTOF(parts) );
+					_lexeme = m_arena.concat(parts, FROST_COUNTOF(parts) );
 				}
 
 				return _lexeme;
@@ -558,7 +559,7 @@ namespace shaderc
 
 			bx::StringView acceptPunct()
 			{
-				for (uint32_t ii = 0; ii < BX_COUNTOF(s_puncts); ++ii)
+				for (uint32_t ii = 0; ii < FROST_COUNTOF(s_puncts); ++ii)
 				{
 					const bx::StringView punct = m_scanner.accept(s_puncts[ii]);
 
@@ -627,7 +628,7 @@ namespace shaderc
 
 		class Worklist
 		{
-			BX_CLASS(Worklist
+			FROST_CLASS(Worklist
 				, NO_DEFAULT_CTOR
 				, NO_COPY
 				);
@@ -768,11 +769,11 @@ namespace shaderc
 			{ "|",   3 },
 			{ "||",  1 },
 		};
-		static_assert(uint8_t(Op::Count) == BX_COUNTOF(s_ops), "s_ops must match Op.");
+		static_assert(uint8_t(Op::Count) == FROST_COUNTOF(s_ops), "s_ops must match Op.");
 
 		Op findOp(const bx::StringView& _lexeme)
 		{
-			const int32_t idx = bx::binarySearch(_lexeme, s_ops, BX_COUNTOF(s_ops), sizeof(OpInfo), OpInfo::cmpFn);
+			const int32_t idx = bx::binarySearch(_lexeme, s_ops, FROST_COUNTOF(s_ops), sizeof(OpInfo), OpInfo::cmpFn);
 
 			return 0 <= idx ? Op(idx) : Op::Count;
 		}
@@ -800,7 +801,7 @@ namespace shaderc
 
 	struct PreprocessorImpl
 	{
-		BX_CLASS(PreprocessorImpl
+		FROST_CLASS(PreprocessorImpl
 			, NO_DEFAULT_CTOR
 			, NO_COPY
 			);
@@ -835,12 +836,12 @@ namespace shaderc
 			const bx::StringView file = pathOf(filePath);
 
 			char tmp[bx::kMaxFilePath + 64];
-			const int32_t total = bx::snprintf(tmp, BX_COUNTOF(tmp), "#line %u \"%.*s\"\n"
+			const int32_t total = bx::snprintf(tmp, FROST_COUNTOF(tmp), "#line %u \"%.*s\"\n"
 				, _location.line
 				, file.getLength()
 				, file.getPtr()
 				);
-			append(bx::StringView(tmp, bx::min(total, int32_t(BX_COUNTOF(tmp) ) - 1) ) );
+			append(bx::StringView(tmp, bx::min(total, int32_t(FROST_COUNTOF(tmp) ) - 1) ) );
 
 			m_outLocation = _location;
 		}
@@ -1652,7 +1653,7 @@ namespace shaderc
 				if (isEqual(token.lexeme, "__LINE__") )
 				{
 					char tmp[16];
-					const int32_t len = bx::toString(tmp, BX_COUNTOF(tmp), token.location.line);
+					const int32_t len = bx::toString(tmp, FROST_COUNTOF(tmp), token.location.line);
 
 					Token line = makeToken(Kind::Number, m_arena.intern(bx::StringView(tmp, len) ) );
 					line.spaceBefore = token.spaceBefore;
@@ -1665,7 +1666,7 @@ namespace shaderc
 				{
 					const bx::FilePath filePath(m_location.file);
 					const bx::StringView parts[] = { "\"", pathOf(filePath), "\"" };
-					const bx::StringView quoted = m_arena.concat(parts, BX_COUNTOF(parts) );
+					const bx::StringView quoted = m_arena.concat(parts, FROST_COUNTOF(parts) );
 
 					Token file = makeToken(Kind::String, quoted);
 					file.spaceBefore = token.spaceBefore;
@@ -1677,7 +1678,7 @@ namespace shaderc
 				if (isEqual(token.lexeme, "__COUNTER__") )
 				{
 					char tmp[16];
-					const int32_t len = bx::toString(tmp, BX_COUNTOF(tmp), m_counter++);
+					const int32_t len = bx::toString(tmp, FROST_COUNTOF(tmp), m_counter++);
 
 					Token count = makeToken(Kind::Number, m_arena.intern(bx::StringView(tmp, len) ) );
 					count.spaceBefore = token.spaceBefore;
@@ -1818,7 +1819,7 @@ namespace shaderc
 
 		class Eval
 		{
-			BX_CLASS(Eval
+			FROST_CLASS(Eval
 				, NO_DEFAULT_CTOR
 				, NO_COPY
 				);
@@ -2120,7 +2121,7 @@ namespace shaderc
 					return makeValue(_lhs != _rhs ? 1 : 0, false);
 
 				default:
-					BX_ASSERT(false, "Bug, _op can't be %d!", uint8_t(_op) );
+					FROST_ASSERT(false, "Bug, _op can't be %d!", uint8_t(_op) );
 					return makeValue(0, false);
 				}
 			}
@@ -2708,7 +2709,7 @@ namespace shaderc
 			||  !err.isOk() )
 			{
 				char tmp[1024];
-				bx::snprintf(tmp, BX_COUNTOF(tmp), "Could not open include file '%.*s'"
+				bx::snprintf(tmp, FROST_COUNTOF(tmp), "Could not open include file '%.*s'"
 					, name.getLength()
 					, name.getPtr()
 					);
@@ -2907,7 +2908,7 @@ namespace shaderc
 			else
 			{
 				char tmp[256];
-				bx::snprintf(tmp, BX_COUNTOF(tmp), "Unknown directive '#%.*s'"
+				bx::snprintf(tmp, FROST_COUNTOF(tmp), "Unknown directive '#%.*s'"
 					, directive.getLength()
 					, directive.getPtr()
 					);
@@ -2917,7 +2918,7 @@ namespace shaderc
 
 		bool run(const bx::StringView& _name, const bx::StringView& _source, bx::WriterI* _writer, bx::Error* _err)
 		{
-			BX_ASSERT(bx::isSorted(s_ops, BX_COUNTOF(s_ops), OpInfo::cmpFn), "s_ops must be sorted!");
+			FROST_ASSERT(bx::isSorted(s_ops, FROST_COUNTOF(s_ops), OpInfo::cmpFn), "s_ops must be sorted!");
 
 			m_out = _writer;
 			m_err.reset();
@@ -3086,7 +3087,7 @@ namespace shaderc
 
 		const bx::StringView parts[] = { "#define ", name, " ", value, "\n" };
 
-		m_impl->runDefine(m_impl->m_arena.concat(parts, BX_COUNTOF(parts) ) );
+		m_impl->runDefine(m_impl->m_arena.concat(parts, FROST_COUNTOF(parts) ) );
 	}
 
 	void Preprocessor::undefine(const bx::StringView& _name)

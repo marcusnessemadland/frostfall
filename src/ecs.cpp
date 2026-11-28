@@ -1653,6 +1653,7 @@ namespace frost
 			}
 
 			m_world.insertResource<TimeResource>();
+			m_world.insertResource<SimulationResource>();
 		}
 
 		~Impl()

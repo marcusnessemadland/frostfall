@@ -442,6 +442,10 @@ namespace frost
 
 	/// Variable and fixed time, in seconds. App owns and updates this resource.
 	///
+	/// Shared simulation state. Tools can pause gameplay while engine/render systems keep running.
+	struct SimulationResource { bool running = true; };
+	inline bool simulationRunning(const World& _world, void* _userData = NULL);
+
 	struct TimeResource
 	{
 		///
@@ -946,4 +950,8 @@ namespace frost
 
 #include "inline/ecs.inl"
 
+namespace frost
+{
+	inline bool simulationRunning(const World& world, void*) { return world.getResource<SimulationResource>()->running; }
+}
 #endif // FROST_ECS_H_HEADER_GUARD

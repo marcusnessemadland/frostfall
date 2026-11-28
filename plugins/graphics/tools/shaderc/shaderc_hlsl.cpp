@@ -3,6 +3,7 @@
  * License: https://github.com/bkaradzic/bgfx/blob/master/LICENSE
  */
 
+#include <frost/frost.h>
 #include "shaderc.h"
 
 #if SHADERC_CONFIG_HAS_D3DCOMPILER
@@ -14,13 +15,13 @@
 #endif // defined(__MINGW32__)
 
 #define COM_NO_WINDOWS_H
-#if BX_PLATFORM_LINUX || BX_PLATFORM_OSX
+#if FROST_PLATFORM_LINUX || FROST_PLATFORM_OSX
 #	include <wsl/winadapter.h>
 #	include <d3d4linux.h>
 #else
 #	include <d3dcompiler.h>
 #	include <d3d11shader.h>
-#endif // BX_PLATFORM_LINUX || BX_PLATFORM_OSX
+#endif // FROST_PLATFORM_LINUX || FROST_PLATFORM_OSX
 #include <bx/os.h>
 
 #include "shader.h"
@@ -90,14 +91,14 @@ namespace bgfx { namespace hlsl
 
 	static const D3DCompiler* s_compiler = NULL;
 
-#if BX_PLATFORM_WINDOWS
+#if FROST_PLATFORM_WINDOWS
 	static void* s_d3dcompilerdll = NULL;
-#endif // BX_PLATFORM_WINDOWS
+#endif // FROST_PLATFORM_WINDOWS
 
 	const D3DCompiler* load(bx::WriterI* _messageWriter)
 	{
-#if BX_PLATFORM_LINUX || BX_PLATFORM_OSX
-		BX_TRACE("Using d3d4linux for HLSL compilation (Wine-based D3DCompiler).");
+#if FROST_PLATFORM_LINUX || FROST_PLATFORM_OSX
+		FROST_TRACE("Using d3d4linux for HLSL compilation (Wine-based D3DCompiler).");
 
 		bx::Error messageErr;
 		bx::FileInfo fi;
@@ -149,7 +150,7 @@ namespace bgfx { namespace hlsl
 
 		bx::Error messageErr;
 
-		for (uint32_t ii = 0; ii < BX_COUNTOF(s_d3dcompiler); ++ii)
+		for (uint32_t ii = 0; ii < FROST_COUNTOF(s_d3dcompiler); ++ii)
 		{
 			const D3DCompiler* compiler = &s_d3dcompiler[ii];
 			s_d3dcompilerdll = bx::dlopen(compiler->fileName);
@@ -177,7 +178,7 @@ namespace bgfx { namespace hlsl
 			{
 				char filePath[bx::kMaxFilePath];
 				GetModuleFileNameA( (HMODULE)s_d3dcompilerdll, filePath, sizeof(filePath) );
-				BX_TRACE("Loaded %s compiler (%s).", compiler->fileName, filePath);
+				FROST_TRACE("Loaded %s compiler (%s).", compiler->fileName, filePath);
 			}
 
 			return compiler;
@@ -185,18 +186,18 @@ namespace bgfx { namespace hlsl
 
 		bx::write(_messageWriter, &messageErr, "Error: Unable to open D3DCompiler_*.dll shader compiler.\n");
 		return NULL;
-#endif // BX_PLATFORM_LINUX || BX_PLATFORM_OSX
+#endif // FROST_PLATFORM_LINUX || FROST_PLATFORM_OSX
 	}
 
 	void unload()
 	{
-#if BX_PLATFORM_WINDOWS
+#if FROST_PLATFORM_WINDOWS
 		if (NULL != s_d3dcompilerdll)
 		{
 			bx::dlclose(s_d3dcompilerdll);
 			s_d3dcompilerdll = NULL;
 		}
-#endif // BX_PLATFORM_WINDOWS
+#endif // FROST_PLATFORM_WINDOWS
 
 		s_compiler     = NULL;
 		D3DCompile     = NULL;
@@ -242,7 +243,7 @@ namespace bgfx { namespace hlsl
 		{ bgfx::Attrib::TexCoord15, "TEXCOORD",    15 },
 		{ bgfx::Attrib::Count,      "",             0 },
 	};
-	static_assert(BX_COUNTOF(s_remapInputSemantic) == bgfx::Attrib::Count + 1);
+	static_assert(FROST_COUNTOF(s_remapInputSemantic) == bgfx::Attrib::Count + 1);
 
 	const RemapInputSemantic& findInputSemantic(const char* _name, uint8_t _index)
 	{
@@ -282,7 +283,7 @@ namespace bgfx { namespace hlsl
 
 	UniformType::Enum findUniformType(const D3D11_SHADER_TYPE_DESC& constDesc)
 	{
-		for (uint32_t ii = 0; ii < BX_COUNTOF(s_uniformRemap); ++ii)
+		for (uint32_t ii = 0; ii < FROST_COUNTOF(s_uniformRemap); ++ii)
 		{
 			const UniformRemap& remap = s_uniformRemap[ii];
 
@@ -372,10 +373,10 @@ namespace bgfx { namespace hlsl
 			return false;
 		}
 
-		BX_TRACE("Creator: %s 0x%08x", desc.Creator, desc.Version);
-		BX_TRACE("Num constant buffers: %d", desc.ConstantBuffers);
+		FROST_TRACE("Creator: %s 0x%08x", desc.Creator, desc.Version);
+		FROST_TRACE("Num constant buffers: %d", desc.ConstantBuffers);
 
-		BX_TRACE("Input:");
+		FROST_TRACE("Input:");
 
 		if (_vshader) // Only care about input semantic on vertex shaders
 		{
@@ -383,7 +384,7 @@ namespace bgfx { namespace hlsl
 			{
 				D3D11_SIGNATURE_PARAMETER_DESC spd;
 				reflect->GetInputParameterDesc(ii, &spd);
-				BX_TRACE("\t%2d: %s%d, vt %d, ct %d, mask %x, reg %d"
+				FROST_TRACE("\t%2d: %s%d, vt %d, ct %d, mask %x, reg %d"
 					, ii
 					, spd.SemanticName
 					, spd.SemanticIndex
@@ -402,12 +403,12 @@ namespace bgfx { namespace hlsl
 			}
 		}
 
-		BX_TRACE("Output:");
+		FROST_TRACE("Output:");
 		for (uint32_t ii = 0; ii < desc.OutputParameters; ++ii)
 		{
 			D3D11_SIGNATURE_PARAMETER_DESC spd;
 			reflect->GetOutputParameterDesc(ii, &spd);
-			BX_TRACE("\t%2d: %s%d, %d, %d", ii, spd.SemanticName, spd.SemanticIndex, spd.SystemValueType, spd.ComponentType);
+			FROST_TRACE("\t%2d: %s%d, %d, %d", ii, spd.SemanticName, spd.SemanticIndex, spd.SystemValueType, spd.ComponentType);
 		}
 
 		for (uint32_t ii = 0, num = bx::min(1, desc.ConstantBuffers); ii < num; ++ii)
@@ -420,7 +421,7 @@ namespace bgfx { namespace hlsl
 
 			if (SUCCEEDED(hr) )
 			{
-				BX_TRACE("%s, %d, vars %d, size %d"
+				FROST_TRACE("%s, %d, vars %d, size %d"
 					, bufferDesc.Name
 					, bufferDesc.Type
 					, bufferDesc.Variables
@@ -452,7 +453,7 @@ namespace bgfx { namespace hlsl
 								un.regCount = uint16_t(bx::alignUp(varDesc.Size, 16) / 16);
 								_uniforms.push_back(un);
 
-								BX_TRACE("\t%s, %d, size %d, flags 0x%08x, %d (used)"
+								FROST_TRACE("\t%s, %d, size %d, flags 0x%08x, %d (used)"
 									, varDesc.Name
 									, varDesc.StartOffset
 									, varDesc.Size
@@ -467,7 +468,7 @@ namespace bgfx { namespace hlsl
 									unusedUniforms.push_back(varDesc.Name);
 								}
 
-								BX_TRACE("\t%s, unknown type", varDesc.Name);
+								FROST_TRACE("\t%s, unknown type", varDesc.Name);
 							}
 						}
 					}
@@ -475,7 +476,7 @@ namespace bgfx { namespace hlsl
 			}
 		}
 
-		BX_TRACE("Bound:");
+		FROST_TRACE("Bound:");
 
 		std::unordered_map<std::string, uint8_t> textureDimension;
 
@@ -515,7 +516,7 @@ namespace bgfx { namespace hlsl
 				}
 				else if (D3D_SIT_SAMPLER == bindDesc.Type)
 				{
-					BX_TRACE("\t%s, %d, %d, %d"
+					FROST_TRACE("\t%s, %d, %d, %d"
 						, bindDesc.Name
 						, bindDesc.Type
 						, bindDesc.BindPoint
@@ -568,7 +569,7 @@ namespace bgfx { namespace hlsl
 
 		char profileAndType[8] = {};
 		profileAndType[0] = (_options.shaderType == 'f') ? 'p' : _options.shaderType;
-		bx::strCat(profileAndType, BX_COUNTOF(profileAndType), profile);
+		bx::strCat(profileAndType, FROST_COUNTOF(profileAndType), profile);
 
 		s_compiler = load(_messageWriter);
 		if (NULL == s_compiler)
@@ -597,7 +598,7 @@ namespace bgfx { namespace hlsl
 
 		if (_options.optimize )
 		{
-			const uint32_t optimization = bx::min(_options.optimizationLevel, BX_COUNTOF(s_optimizationLevelD3D11) - 1);
+			const uint32_t optimization = bx::min(_options.optimizationLevel, FROST_COUNTOF(s_optimizationLevelD3D11) - 1);
 			flags |= s_optimizationLevelD3D11[optimization];
 		}
 		else
@@ -605,8 +606,8 @@ namespace bgfx { namespace hlsl
 			flags |= D3DCOMPILE_SKIP_OPTIMIZATION;
 		}
 
-		BX_TRACE("Profile: %s", profile);
-		BX_TRACE("Flags: 0x%08x", flags);
+		FROST_TRACE("Profile: %s", profile);
+		FROST_TRACE("Flags: 0x%08x", flags);
 
 		ID3DBlob* code;
 		ID3DBlob* errorMsg;
@@ -758,7 +759,7 @@ namespace bgfx { namespace hlsl
 				bx::write(_shaderWriter, un.texDimension, &err);
 				bx::write(_shaderWriter, un.texFormat, &err);
 
-				BX_TRACE("%s, %s, %d, %d, %d"
+				FROST_TRACE("%s, %s, %d, %d, %d"
 					, un.name.c_str()
 					, getUniformTypeName(UniformType::Enum(un.type & ~kUniformMask))
 					, un.num
@@ -847,11 +848,11 @@ namespace bgfx
 {
 	bool compileHLSLShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messageWriter)
 	{
-		BX_UNUSED(_options, _version, _code, _shaderWriter);
+		FROST_UNUSED(_options, _version, _code, _shaderWriter);
 		bx::Error messageErr;
-#if BX_PLATFORM_WINDOWS
+#if FROST_PLATFORM_WINDOWS
 		bx::write(_messageWriter, &messageErr, "HLSL compiler support is not compiled in.\n");
-#elif BX_PLATFORM_LINUX
+#elif FROST_PLATFORM_LINUX
 		bx::write(_messageWriter, &messageErr, "HLSL compiler support through D3D4Linux is not compiled in.\n");
 #else
 		bx::write(_messageWriter, &messageErr, "HLSL compiler is not supported on this platform.\n");

@@ -1,6 +1,6 @@
 /*
  * Copyright 2026-2027 Marcus Nesse Madland. All rights reserved.
- * License: https://github.com/marcusnessemadland/bx/blob/main/LICENSE
+ * License: See LICENSE in the project root.
  */
 
 #ifndef FROST_EXAMPLE_HELLOWORLD_CAMERA_H_HEADER_GUARD
@@ -10,9 +10,8 @@
 #include <frost/ecs.h>
 
 // Engine Plugins
-#include <device.h>
-#include <graphics.h>
-#include <devmenu.h>
+#include <device/device.h>
+#include <graphics/graphics.h>
 
 namespace
 {
@@ -26,6 +25,8 @@ namespace
 			Flying
 		};
 	};
+
+	FROST_REFLECT_ENUM(CameraMode::Enum, "Orbit", "Flying");
 
 	/// Example camera component.
 	///
@@ -44,8 +45,13 @@ namespace
 		frost::Quaternion desiredRotation = { 0.0f, 0.0f, 0.0f, 1.0f };
 		frost::Vec3 startPosition = { 0, 0, 0 };
 		frost::Quaternion startRotation = { 0, 0, 0, 1 };
+		frost::Vec3 previousPosition = { 0, 0, 0 };
+		frost::Quaternion previousRotation = { 0, 0, 0, 1 };
 
 		frost::Entity target; //!< Optional entity to orbit, must contain a transform component
+		bool initialized = false;
+
+		FROST_REFLECT(CameraControllerComponent, mode, distance, lag, speed, boost, sensitivity, target);
 	};
 
 	/// Camera system.
@@ -58,7 +64,7 @@ namespace
 			_world.query<frost::Entity, CameraControllerComponent&>().each(
 			[&](frost::Entity _entity, CameraControllerComponent& _controller)
 			{
-				frost::CameraComponent camera;
+				frost::TransformComponent camera;
 
 				if (const auto* transform = _world.get<frost::TransformComponent>(_entity))
 				{
@@ -71,6 +77,12 @@ namespace
 				// Reset values based on transform component of target
 				reset(camera, _controller, _world.get<frost::TransformComponent>(_controller.target));
 
+				_controller.initialized = true;
+				if (_world.has<frost::CameraComponent>(_entity) &&
+					!_world.contains(_world.getResource<frost::ActiveCameraResource>()->entity))
+					_world.getResourceMut<frost::ActiveCameraResource>()->entity = _entity;
+				_controller.previousPosition = camera.position;
+				_controller.previousRotation = camera.rotation;
 				_world.commands().entity(_entity).insert(camera);
 			});
 			_world.flush();
@@ -80,8 +92,7 @@ namespace
 			  frost::ResT<frost::TimeResource> _time
 			, frost::ResT<frost::InputResource> _input
 			, frost::ResT<frost::ActiveCameraResource> _activeCamera
-			, frost::ResT<frost::DevmenuDesc> _menu
-			, frost::QueryT<frost::CameraComponent&, CameraControllerComponent&> _cameras
+			, frost::QueryT<frost::TransformComponent&, CameraControllerComponent&> _cameras
 			, frost::QueryT<const frost::TransformComponent&> _transforms
 			)
 		{
@@ -89,12 +100,29 @@ namespace
 
 			// Is input enabled
 			const frost::GamepadState& gamepad = _input->gamepad;
-			const bool inputEnabled = _input->focused && gamepad.connected && !_menu->visible;
+			const bool inputEnabled = _input->focused && gamepad.connected;
 
 			// Update the active example camera.
 			_cameras.get(_activeCamera->entity,
-			[&](frost::CameraComponent& _camera, CameraControllerComponent& _controller)
+			[&](frost::TransformComponent& _camera, CameraControllerComponent& _controller)
 			{
+				// Source scenes can be opened after engine startup; initialize their authored cameras lazily.
+				if (!_controller.initialized)
+				{
+					_controller.startPosition = _camera.position;
+					_controller.startRotation = _camera.rotation;
+					reset(_camera, _controller, nullptr);
+					_controller.previousPosition = _camera.position;
+					_controller.previousRotation = _camera.rotation;
+					_controller.initialized = true;
+				}
+				if (0 != frost::memCmp(&_camera.position, &_controller.previousPosition, sizeof(_camera.position))
+					|| 0 != frost::memCmp(&_camera.rotation, &_controller.previousRotation, sizeof(_camera.rotation)))
+				{
+					_controller.desiredPosition = _camera.position;
+					_controller.desiredRotation = _camera.rotation;
+				}
+
 				if (_controller.previousMode != _controller.mode)
 				{
 					_controller.desiredPosition = _camera.position;
@@ -164,10 +192,12 @@ namespace
 				// Update final position and rotation
 				_camera.position = frost::lerp(_camera.position, _controller.desiredPosition, alpha);
 				_camera.rotation = frost::normalize(frost::slerp(_camera.rotation, _controller.desiredRotation, alpha));
+				_controller.previousPosition = _camera.position;
+				_controller.previousRotation = _camera.rotation;
 			});
 		}
 
-		static void reset(frost::CameraComponent& _camera, CameraControllerComponent& _controller, const frost::TransformComponent* _target)
+		static void reset(frost::TransformComponent& _camera, CameraControllerComponent& _controller, const frost::TransformComponent* _target)
 		{
 			if (CameraMode::Orbit == _controller.mode && NULL != _target)
 			{

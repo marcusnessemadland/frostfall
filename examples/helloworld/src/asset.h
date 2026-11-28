@@ -234,15 +234,24 @@ namespace
 			return entry.handle;
 		}
 
+		uint32_t sceneIndex(frost::StringView name) const
+		{
+			const frost::FilePath path(name);
+			for (uint32_t i = 0; i < entries.size(); ++i)
+				if (entries[i].type == frost::kAssetTypeScene && frost::strCmp(entries[i].path, path) == 0) return i;
+			uint32_t found = uint32_t(entries.size());
+			for (uint32_t i = 0; i < entries.size(); ++i)
+				if (entries[i].type == frost::kAssetTypeScene && frost::strCmp(entries[i].path.getFileName(), path.getFileName()) == 0)
+				{
+					FROST_ASSERT(found == entries.size(), "Ambiguous scene filename; use its runtime-relative path.");
+					found = i;
+				}
+			return found;
+		}
+		bool containsScene(frost::StringView name) const { return sceneIndex(name) < entries.size(); }
 		frost::SceneHandle loadScene(frost::StringView _name)
 		{
-			const frost::FilePath path(_name);
-			uint32_t index = 0;
-			while (index < entries.size() && (entries[index].type != frost::kAssetTypeScene
-				|| frost::strCmp(entries[index].path, path) != 0))
-			{
-				++index;
-			}
+			const uint32_t index = sceneIndex(_name);
 
 			const frost::SceneHandle handle{ load(index, frost::ErrorAssert{}) };
 

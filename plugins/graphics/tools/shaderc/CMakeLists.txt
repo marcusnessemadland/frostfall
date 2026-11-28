@@ -6,7 +6,7 @@ set_target_properties(glslang spirv-cross spirv-opt tint PROPERTIES FOLDER "fros
 
 file(GLOB SHADERC_SOURCES CONFIGURE_DEPENDS "*.cpp" "*.h")
 add_executable(shaderc ${SHADERC_SOURCES})
-target_link_libraries(shaderc PRIVATE bx bimg bgfx-vertexlayout bgfx-shader glslang spirv-opt spirv-cross webgpu tint)
+target_link_libraries(shaderc PRIVATE frost bx bimg bgfx-vertexlayout bgfx-shader glslang spirv-opt spirv-cross webgpu tint)
 target_include_directories(shaderc PRIVATE
 	"${BGFX_DIR}/src"
 	"${BGFX_DIR}/3rdparty"

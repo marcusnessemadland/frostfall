@@ -3,17 +3,18 @@
  * License: https://github.com/bkaradzic/bgfx/blob/master/LICENSE
  */
 
+#include <frost/frost.h>
 #include "shaderc.h"
 
 #if SHADERC_CONFIG_HAS_GLSLANG
 
-BX_PRAGMA_DIAGNOSTIC_PUSH()
-BX_PRAGMA_DIAGNOSTIC_IGNORED_MSVC(4100) // error C4100: 'inclusionDepth' : unreferenced formal parameter
-BX_PRAGMA_DIAGNOSTIC_IGNORED_MSVC(4265) // error C4265: 'spv::spirvbin_t': class has virtual functions, but destructor is not virtual
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wattributes") // warning: attribute ignored
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wdeprecated-declarations")
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wtype-limits")
-BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wshadow")
+FROST_PRAGMA_DIAGNOSTIC_PUSH()
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_MSVC(4100) // error C4100: 'inclusionDepth' : unreferenced formal parameter
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_MSVC(4265) // error C4265: 'spv::spirvbin_t': class has virtual functions, but destructor is not virtual
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wattributes") // warning: attribute ignored
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wdeprecated-declarations")
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wtype-limits")
+FROST_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wshadow")
 #define SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS
 #include <spirv_common.hpp>
 #include <spirv_glsl.hpp>
@@ -23,7 +24,7 @@ BX_PRAGMA_DIAGNOSTIC_IGNORED_CLANG_GCC("-Wshadow")
 #include <ResourceLimits.h>
 #include <SPIRV/GlslangToSpv.h>
 #include <spirv-tools/optimizer.hpp>
-BX_PRAGMA_DIAGNOSTIC_POP()
+FROST_PRAGMA_DIAGNOSTIC_POP()
 
 namespace bgfx { namespace glsl
 {
@@ -136,7 +137,7 @@ namespace bgfx { namespace glsl
 		const char* shaderStrings[] = { _code.c_str() };
 		shader->setStrings(
 			  shaderStrings
-			, BX_COUNTOF(shaderStrings)
+			, FROST_COUNTOF(shaderStrings)
 			);
 
 		bool compiled = shader->parse(GetDefaultResources()
@@ -329,7 +330,7 @@ namespace bgfx { namespace glsl
 					break;
 				}
 
-				BX_TRACE("name: %s (type %d, num %d)", un.name.c_str(), un.type, un.num);
+				FROST_TRACE("name: %s (type %d, num %d)", un.name.c_str(), un.type, un.num);
 
 				uniforms.push_back(un);
 			}
@@ -407,7 +408,7 @@ namespace bgfx
 #if SHADERC_CONFIG_HAS_GLSLANG
 		return glsl::compileSpirvCross(_options, _version, _code, _shaderWriter, _messageWriter);
 #else
-		BX_UNUSED(_options, _version, _code, _shaderWriter);
+		FROST_UNUSED(_options, _version, _code, _shaderWriter);
 		bx::ErrorAssert messageErr;
 		bx::write(_messageWriter, &messageErr, "GLSL compiler is not compiled in.\n");
 		return false;

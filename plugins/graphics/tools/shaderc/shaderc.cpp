@@ -3,6 +3,7 @@
  * License: https://github.com/bkaradzic/bgfx/blob/master/LICENSE
  */
 
+#include <frost/frost.h>
 #include "shaderc.h"
 #include "pp.h"
 #include "shader.h"
@@ -15,9 +16,9 @@
 namespace stl = tinystl;
 
 #define BGFX_SHADER_BIN_VERSION 12
-#define BGFX_CHUNK_MAGIC_CSH BX_MAKEFOURCC('C', 'S', 'H', BGFX_SHADER_BIN_VERSION)
-#define BGFX_CHUNK_MAGIC_FSH BX_MAKEFOURCC('F', 'S', 'H', BGFX_SHADER_BIN_VERSION)
-#define BGFX_CHUNK_MAGIC_VSH BX_MAKEFOURCC('V', 'S', 'H', BGFX_SHADER_BIN_VERSION)
+#define BGFX_CHUNK_MAGIC_CSH FROST_MAKEFOURCC('C', 'S', 'H', BGFX_SHADER_BIN_VERSION)
+#define BGFX_CHUNK_MAGIC_FSH FROST_MAKEFOURCC('F', 'S', 'H', BGFX_SHADER_BIN_VERSION)
+#define BGFX_CHUNK_MAGIC_VSH FROST_MAKEFOURCC('V', 'S', 'H', BGFX_SHADER_BIN_VERSION)
 
 #define BGFX_SHADERC_VERSION_MAJOR 1
 #define BGFX_SHADERC_VERSION_MINOR 19
@@ -56,7 +57,7 @@ namespace bgfx
 
 		"Unknown?!"
 	};
-	static_assert(BX_COUNTOF(s_shadingLangName) == ShadingLang::Count+1, "ShadingLang::Enum and s_shadingLangName mismatch");
+	static_assert(FROST_COUNTOF(s_shadingLangName) == ShadingLang::Count+1, "ShadingLang::Enum and s_shadingLangName mismatch");
 
 	const char* getName(ShadingLang::Enum _lang)
 	{
@@ -243,7 +244,7 @@ namespace bgfx
 
 	void fatal(const char* _filePath, uint16_t _line, Fatal::Enum _code, const char* _format, ...)
 	{
-		BX_UNUSED(_filePath, _line, _code);
+		FROST_UNUSED(_filePath, _line, _code);
 
 		va_list argList;
 		va_start(argList, _format);
@@ -257,7 +258,7 @@ namespace bgfx
 
 	void trace(const char* _filePath, uint16_t _line, const char* _format, ...)
 	{
-		BX_UNUSED(_filePath, _line);
+		FROST_UNUSED(_filePath, _line);
 
 		va_list argList;
 		va_start(argList, _format);
@@ -289,7 +290,7 @@ namespace bgfx
 
 	void Options::dump()
 	{
-		BX_TRACE("Options:\n"
+		FROST_TRACE("Options:\n"
 			"\t  shaderType: %c\n"
 			"\t  platform: %s\n"
 			"\t  profile: %s\n"
@@ -335,17 +336,17 @@ namespace bgfx
 
 		for (size_t ii = 0; ii < includeDirs.size(); ++ii)
 		{
-			BX_TRACE("\t  include :%s\n", includeDirs[ii].c_str() );
+			FROST_TRACE("\t  include :%s\n", includeDirs[ii].c_str() );
 		}
 
 		for (size_t ii = 0; ii < defines.size(); ++ii)
 		{
-			BX_TRACE("\t  define :%s\n", defines[ii].c_str() );
+			FROST_TRACE("\t  define :%s\n", defines[ii].c_str() );
 		}
 
 		for (size_t ii = 0; ii < dependencies.size(); ++ii)
 		{
-			BX_TRACE("\t  dependency :%s\n", dependencies[ii].c_str() );
+			FROST_TRACE("\t  dependency :%s\n", dependencies[ii].c_str() );
 		}
 	}
 
@@ -372,7 +373,7 @@ namespace bgfx
 		"mat3", "float3x3",
 		"mat4", "float4x4",
 	};
-	static_assert(BX_COUNTOF(s_uniformTypeName) == UniformType::Count*2);
+	static_assert(FROST_COUNTOF(s_uniformTypeName) == UniformType::Count*2);
 
 	const char* getUniformTypeName(UniformType::Enum _enum)
 	{
@@ -440,7 +441,7 @@ namespace bgfx
 		int32_t len = bx::vsnprintf(out, max, _format, argList);
 		if (len > max)
 		{
-			out = (char*)BX_STACK_ALLOC(len);
+			out = (char*)FROST_STACK_ALLOC(len);
 			len = bx::vsnprintf(out, len, _format, argList);
 		}
 
@@ -481,7 +482,7 @@ namespace bgfx
 		{
 #define HEX_DUMP_WIDTH 16
 #define HEX_DUMP_SPACE_WIDTH 96
-#define HEX_DUMP_FORMAT "%-" BX_STRINGIZE(HEX_DUMP_SPACE_WIDTH) "." BX_STRINGIZE(HEX_DUMP_SPACE_WIDTH) "s"
+#define HEX_DUMP_FORMAT "%-" FROST_STRINGIZE(HEX_DUMP_SPACE_WIDTH) "." FROST_STRINGIZE(HEX_DUMP_SPACE_WIDTH) "s"
 			const uint8_t* data = &m_buffer[0];
 			uint32_t size = (uint32_t)m_buffer.size();
 
@@ -535,7 +536,7 @@ namespace bgfx
 			int32_t len = bx::vsnprintf(out, max, _format, argList);
 			if (len > max)
 			{
-				out = (char*)BX_STACK_ALLOC(len);
+				out = (char*)FROST_STACK_ALLOC(len);
 				len = bx::vsnprintf(out, len, _format, argList);
 			}
 
@@ -626,7 +627,7 @@ namespace bgfx
 	{
 		const int32_t len = bx::strLen(_find);
 
-		char* replace = (char*)BX_STACK_ALLOC(len+1);
+		char* replace = (char*)FROST_STACK_ALLOC(len+1);
 		bx::strCopy(replace, len+1, _replace);
 		for (int32_t ii = bx::strLen(replace); ii < len; ++ii)
 		{
@@ -634,7 +635,7 @@ namespace bgfx
 		}
 		replace[len] = '\0';
 
-		BX_ASSERT(len >= bx::strLen(_replace), "");
+		FROST_ASSERT(len >= bx::strLen(_replace), "");
 		for (bx::StringView ptr = bx::strFind(_str, _find)
 			; !ptr.isEmpty()
 			; ptr = bx::strFind(ptr.getPtr() + len, _find)
@@ -716,7 +717,7 @@ namespace bgfx
 		void setDefaultDefine(const char* _name)
 		{
 			char temp[1024];
-			bx::snprintf(temp, BX_COUNTOF(temp)
+			bx::snprintf(temp, FROST_COUNTOF(temp)
 				, "#ifndef %s\n"
 				  "#	define %s 0\n"
 				  "#endif // %s\n"
@@ -872,7 +873,7 @@ namespace bgfx
 			m_hadError = m_hadError || _isError;
 
 			char temp[2048];
-			bx::snprintf(temp, BX_COUNTOF(temp), "%.*s(%d): %s: %.*s\n"
+			bx::snprintf(temp, FROST_COUNTOF(temp), "%.*s(%d): %s: %.*s\n"
 				, _location.file.getLength(), _location.file.getPtr()
 				, _location.line
 				, _isError ? "error" : "warning"
@@ -1079,7 +1080,7 @@ namespace bgfx
 			);
 
 		bx::Error err;
-		bx::write(bx::getStdOut(), s_options, BX_COUNTOF(s_options), &err);
+		bx::write(bx::getStdOut(), s_options, FROST_COUNTOF(s_options), &err);
 
 		bx::printf(
 			  "\n"
@@ -1088,7 +1089,7 @@ namespace bgfx
 
 		{
 			ShadingLang::Enum lang = ShadingLang::Count;
-			for (uint32_t ii = 0; ii < BX_COUNTOF(s_profiles); ++ii)
+			for (uint32_t ii = 0; ii < FROST_COUNTOF(s_profiles); ++ii)
 			{
 				const Profile& profile = s_profiles[ii];
 				if (lang != profile.lang)
@@ -1127,7 +1128,7 @@ namespace bgfx
 		const bx::StringView profileOpt(_options.profile.c_str() );
 		if (!profileOpt.isEmpty() )
 		{
-			const uint32_t count = BX_COUNTOF(s_profiles);
+			const uint32_t count = FROST_COUNTOF(s_profiles);
 			for (profileId = 0; profileId < count; ++profileId)
 			{
 				if (0 == bx::strCmp(profileOpt, s_profiles[profileId].name) )
@@ -1154,7 +1155,7 @@ namespace bgfx
 		&&  profile->lang == ShadingLang::Dxil
 		&&  profile->id   <  620)
 		{
-			for (uint32_t ii = 0; ii < BX_COUNTOF(s_profiles); ++ii)
+			for (uint32_t ii = 0; ii < FROST_COUNTOF(s_profiles); ++ii)
 			{
 				if (s_profiles[ii].lang == ShadingLang::Dxil
 				&&  s_profiles[ii].id   == 620)
@@ -1179,7 +1180,7 @@ namespace bgfx
 				: profile->id
 				;
 
-			for (uint32_t ii = 0; ii < BX_COUNTOF(s_profiles); ++ii)
+			for (uint32_t ii = 0; ii < FROST_COUNTOF(s_profiles); ++ii)
 			{
 				if (ShadingLang::GLSL == s_profiles[ii].lang
 				&&  430 == s_profiles[ii].id)
@@ -1207,15 +1208,15 @@ namespace bgfx
 			preprocessor.addDependency(_options.dependencies[ii].c_str() );
 		}
 
-		preprocessor.setDefaultDefine("BX_PLATFORM_ANDROID");
-		preprocessor.setDefaultDefine("BX_PLATFORM_EMSCRIPTEN");
-		preprocessor.setDefaultDefine("BX_PLATFORM_IOS");
-		preprocessor.setDefaultDefine("BX_PLATFORM_VISIONOS");
-		preprocessor.setDefaultDefine("BX_PLATFORM_LINUX");
-		preprocessor.setDefaultDefine("BX_PLATFORM_OSX");
-		preprocessor.setDefaultDefine("BX_PLATFORM_PS4");
-		preprocessor.setDefaultDefine("BX_PLATFORM_WINDOWS");
-		preprocessor.setDefaultDefine("BX_PLATFORM_XBOXONE");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_ANDROID");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_EMSCRIPTEN");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_IOS");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_VISIONOS");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_LINUX");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_OSX");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_PS4");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_WINDOWS");
+		preprocessor.setDefaultDefine("FROST_PLATFORM_XBOXONE");
 
 		preprocessor.setDefaultDefine("BGFX_SHADER_LANGUAGE_GLSL");
 		preprocessor.setDefaultDefine("BGFX_SHADER_LANGUAGE_ESSL");
@@ -1237,7 +1238,7 @@ namespace bgfx
 
 		if (profile->lang == ShadingLang::GLSL)
 		{
-			bx::snprintf(glslDefine, BX_COUNTOF(glslDefine)
+			bx::snprintf(glslDefine, FROST_COUNTOF(glslDefine)
 				, "BGFX_SHADER_LANGUAGE_GLSL=%d"
 				, profile->id
 				);
@@ -1245,7 +1246,7 @@ namespace bgfx
 			if (0 != esslVersion)
 			{
 				// Compiled as desktop GLSL, but still targeting ESSL.
-				bx::snprintf(esslDefine, BX_COUNTOF(esslDefine)
+				bx::snprintf(esslDefine, FROST_COUNTOF(esslDefine)
 					, "BGFX_SHADER_LANGUAGE_ESSL=%d"
 					, esslVersion
 					);
@@ -1255,13 +1256,13 @@ namespace bgfx
 		if (profile->lang == ShadingLang::HLSL
 		||  profile->lang == ShadingLang::Dxil)
 		{
-			bx::snprintf(hlslDefine, BX_COUNTOF(hlslDefine)
+			bx::snprintf(hlslDefine, FROST_COUNTOF(hlslDefine)
 				, "BGFX_SHADER_LANGUAGE_HLSL=%d"
 				, profile->id);
 
 			if (profile->lang == ShadingLang::Dxil)
 			{
-				bx::snprintf(dxilDefine, BX_COUNTOF(dxilDefine)
+				bx::snprintf(dxilDefine, FROST_COUNTOF(dxilDefine)
 					, "BGFX_SHADER_LANGUAGE_DXIL=%d"
 					, profile->id
 					);
@@ -1980,10 +1981,10 @@ namespace bgfx
 
 						bool hasFragData[8] = {};
 						uint32_t numFragData = 0;
-						for (uint32_t ii = 0; ii < BX_COUNTOF(hasFragData); ++ii)
+						for (uint32_t ii = 0; ii < FROST_COUNTOF(hasFragData); ++ii)
 						{
 							char temp[32];
-							bx::snprintf(temp, BX_COUNTOF(temp), "gl_FragData[%d]", ii);
+							bx::snprintf(temp, FROST_COUNTOF(temp), "gl_FragData[%d]", ii);
 							hasFragData[ii] = !bx::strFind(input, temp).isEmpty();
 							numFragData += hasFragData[ii];
 						}
@@ -2034,9 +2035,9 @@ namespace bgfx
 							}
 						}
 
-						const uint32_t maxRT = profile->id >= 400 ? BX_COUNTOF(hasFragData) : 4;
+						const uint32_t maxRT = profile->id >= 400 ? FROST_COUNTOF(hasFragData) : 4;
 
-						for (uint32_t ii = 0; ii < BX_COUNTOF(hasFragData); ++ii)
+						for (uint32_t ii = 0; ii < FROST_COUNTOF(hasFragData); ++ii)
 						{
 							if (ii < maxRT)
 							{
@@ -2390,7 +2391,7 @@ namespace bgfx
 								for (uint32_t ii = 0; ii < 8; ++ii)
 								{
 									char temp[32];
-									bx::snprintf(temp, BX_COUNTOF(temp), "gl_FragData[%d]", ii);
+									bx::snprintf(temp, FROST_COUNTOF(temp), "gl_FragData[%d]", ii);
 									numFragData = bx::strFind(input, temp).isEmpty() ? numFragData : ii+1;
 								}
 
@@ -2489,7 +2490,7 @@ namespace bgfx
 
 	int compileShader(int _argc, const char* _argv[])
 	{
-		bx::CommandLine cmdLine(_argc, _argv, s_options, BX_COUNTOF(s_options) );
+		bx::CommandLine cmdLine(_argc, _argv, s_options, FROST_COUNTOF(s_options) );
 
 		if (cmdLine.hasArg('v', "version") )
 		{
@@ -2512,7 +2513,7 @@ namespace bgfx
 		if (NULL != unknown)
 		{
 			char error[256];
-			bx::snprintf(error, BX_COUNTOF(error), "Unknown option '%s'.", unknown);
+			bx::snprintf(error, FROST_COUNTOF(error), "Unknown option '%s'.", unknown);
 			help(error);
 			return bx::kExitFailure;
 		}
@@ -2608,7 +2609,7 @@ namespace bgfx
 				bin2c = baseName(outFilePath);
 				if (!bin2c.isEmpty() )
 				{
-					char* temp = (char*)BX_STACK_ALLOC(bin2c.getLength()+1);
+					char* temp = (char*)FROST_STACK_ALLOC(bin2c.getLength()+1);
 					for (uint32_t ii = 0, num = bin2c.getLength(); ii < num; ++ii)
 					{
 						char ch = bin2c.getPtr()[ii];
@@ -2633,9 +2634,9 @@ namespace bgfx
 		options.preprocessOnly = cmdLine.hasArg("preprocess");
 		const char* includeDir = cmdLine.findOption('i');
 
-		BX_TRACE("depends: %d", options.depends);
-		BX_TRACE("preprocessOnly: %d", options.preprocessOnly);
-		BX_TRACE("includeDir: %s", includeDir);
+		FROST_TRACE("depends: %d", options.depends);
+		FROST_TRACE("preprocessOnly: %d", options.preprocessOnly);
+		FROST_TRACE("includeDir: %s", includeDir);
 
 		for (int ii = 1; NULL != includeDir; ++ii)
 		{

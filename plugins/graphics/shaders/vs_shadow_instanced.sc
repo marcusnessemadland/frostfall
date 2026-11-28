@@ -8,12 +8,13 @@ $output v_texcoord0
 
 #include "../common/common.sh"
 
+uniform mat4 u_shadowViewProjection;
 uniform vec4 u_shadowTile;
 
 void main()
 {
-	mat4 modelProjection = mtxFromCols(i_data0, i_data1, i_data2, i_data3);
-	vec4 clip = mul(modelProjection, vec4(a_position, 1.0));
+	mat4 model = mtxFromCols(i_data0, i_data1, i_data2, i_data3);
+	vec4 clip = mul(u_shadowViewProjection, mul(model, vec4(a_position, 1.0)));
 	clip.x = clip.x * u_shadowTile.x + clip.w * u_shadowTile.y;
 	gl_Position = clip;
 	v_texcoord0 = a_texcoord0;

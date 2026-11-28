@@ -46,4 +46,9 @@
 #	define FROST_CONFIG_ERROR_CONTEXT_MAX_SIZE (4<<10)
 #endif // FROST_CONFIG_ERROR_CONTEXT_MAX_SIZE
 
+/// Enable CPU profiling scopes independently of debug assertions.
+#ifndef FROST_CONFIG_PROFILER
+#	define FROST_CONFIG_PROFILER 1
+#endif
+
 #endif // FROST_CONFIG_H_HEADER_GUARD

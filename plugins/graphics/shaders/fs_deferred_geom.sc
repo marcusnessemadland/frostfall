@@ -7,23 +7,18 @@ $input v_normal, v_tangent, v_bitangent, v_texcoord0
 
 #include "../common/common.sh"
 
-SAMPLER2D(s_baseColorMap, 0);
+#include "material.sh"
 SAMPLER2D(s_normalMap, 1);
 SAMPLER2D(s_metallicRoughnessMap, 2);
 SAMPLER2D(s_occlusionMap, 3);
 SAMPLER2D(s_emissiveMap, 4);
-uniform vec4 u_materialBaseColor;
 uniform vec4 u_materialParameters; // metallic, perceptual roughness, normal scale, occlusion strength.
-uniform vec4 u_materialEmissive; // linear emission, alpha cutoff.
 uniform vec4 u_materialFlags; // masked, double sided.
 
 void main()
 {
-	vec4 baseColor = texture2D(s_baseColorMap, v_texcoord0) * u_materialBaseColor;
-	if (u_materialFlags.x > 0.5 && baseColor.a < u_materialEmissive.w)
-	{
-		discard;
-	}
+	vec4 baseColor = materialBaseColor(v_texcoord0);
+	if (u_materialFlags.x > 0.5) { materialAlphaTest(baseColor); }
 	vec3 n = normalize(v_normal);
 	vec3 t = normalize(v_tangent - n * dot(n, v_tangent));
 	float handedness = dot(cross(n, t), v_bitangent) < 0.0 ? -1.0 : 1.0;

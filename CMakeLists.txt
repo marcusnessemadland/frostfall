@@ -13,9 +13,16 @@ endif()
 
 include(CMakeDependentOption)
 
+option(FROST_CONFIG_PROFILER "Enable plugin CPU profiling scopes." ON)
 option(FROST_CONFIG_DEBUG "Log debug messages (default: on in debug)" OFF)
 option(FROST_BUILD_EXAMPLES "Build frost examples." ON)
 option(FROST_BUILD_PLUGINS "Build frost default plugins." ON)
+# Adopt the previous option once when opening an existing build directory.
+if(DEFINED FROST_BUILD_EDITOR AND NOT DEFINED FROST_EDITOR)
+    set(FROST_EDITOR "${FROST_BUILD_EDITOR}" CACHE BOOL "Enable the editor in helloworld.")
+endif()
+unset(FROST_BUILD_EDITOR CACHE)
+cmake_dependent_option(FROST_EDITOR "Enable the Windows editor in helloworld." ON "WIN32;FROST_BUILD_PLUGINS" OFF)
 option(FROST_BUILD_TOOLS "Build frost tools." ON)
 cmake_dependent_option(FROST_BUILD_TOOLS_BIN2C "Build frost binary to c converter." ON FROST_BUILD_TOOLS OFF)
 # TODO: Honor FROST_LIBRARY_TYPE once the C++ code supports DLL export/import annotations.
@@ -37,12 +44,12 @@ file(TO_CMAKE_PATH "${FROST_DIR}" FROST_DIR)
 
 include(scripts/frost.cmake)
 
-if(FROST_BUILD_EXAMPLES)
-	include(scripts/examples.cmake)
-endif()
-
 if(FROST_BUILD_PLUGINS)
 	include(scripts/plugins.cmake)
+endif()
+
+if(FROST_BUILD_EXAMPLES)
+	include(scripts/examples.cmake)
 endif()
 
 if(FROST_BUILD_TOOLS_BIN2C)

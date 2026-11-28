@@ -1,16 +1,29 @@
 /*
  * Copyright 2026-2027 Marcus Nesse Madland. All rights reserved.
- * License: https://github.com/marcusnessemadland/bx/blob/main/LICENSE
+ * License: See LICENSE in the project root.
  */
 
-// Engine
-#include <frost/ecs.h>
-#include <frost/commandline.h>
+#ifndef HELLOWORLD_CONFIG_EDITOR
+#define HELLOWORLD_CONFIG_EDITOR FROST_EDITOR
+#endif // HELLOWORLD_CONFIG_EDITOR
 
 // Example
 #include "camera.h"
 #include "scene.h"
-#include "devmenu.h"
+
+// Engine
+#include <frost/ecs.h>
+#include <frost/commandline.h>
+#include <frost/os.h>
+
+// Engine plugins
+#include <device/plugin.h>
+#include <graphics/plugin.h>
+#include <scene/plugin.h>
+
+#if HELLOWORLD_CONFIG_EDITOR
+#include <editor/plugin.h>
+#endif
 
 namespace
 {
@@ -20,12 +33,9 @@ namespace
 	{
 		virtual void build(frost::App& _app) override
 		{
-			frost::SystemId startup = _app.addSystems(frost::EcsStage::PostStartup, SceneSystem::startup).id();
-			startup = _app.addSystems(frost::EcsStage::PostStartup, CameraSystem::startup).after(startup).id();
-			_app.addSystems(frost::EcsStage::PostStartup, DevmenuSystem::startup).after(startup);
-			_app.addSystems(frost::EcsStage::Update, CameraSystem::update);
-			const frost::SystemId menu = _app.addSystems(frost::EcsStage::Update, DevmenuSystem::update).id();
-			_app.addSystems(frost::EcsStage::Update, SceneSystem::update).after(menu);
+			_app.addSystems(frost::EcsStage::PostStartup, SceneSystem::startup);
+			_app.addSystems(frost::EcsStage::PostStartup, CameraSystem::startup);
+			_app.addSystems(frost::EcsStage::Update, CameraSystem::update).runIf(frost::simulationRunning);
 		}
 	};
 
@@ -33,6 +43,7 @@ namespace
 
 static const frost::CommandLineOption s_options[] =
 {
+	{ NULL, "game", 0, NULL, "Run the game without starting the editor." },
 	{ 'h',   "help",   0, NULL,       "Display this help and exit." },
 	{ NULL,  "width",  1, "<width>",  "Startup window width.\n"     },
 	{ NULL,  "height", 1, "<height>", "Startup window height.\n"    }
@@ -62,7 +73,7 @@ int main(int _argc, const char* _argv[])
 	if (cmdLine.hasArg('h', "help") )
 	{
 		help();
-		return frost::kExitSuccess;
+		return frost::kExitFailure;
 	}
 
 	uint32_t width = 1280;
@@ -79,6 +90,8 @@ int main(int _argc, const char* _argv[])
 		frost::fromString(&height, heightArg);
 	}
 
+	frost::chdir(FROST_EXAMPLE_PROJECT "/runtime");
+
 	// Run app...
 	frost::App app(&allocator);
 	{
@@ -89,15 +102,25 @@ int main(int _argc, const char* _argv[])
 		app.addPlugins<frost::DevicePlugin>();
 
 		app.insertResource<frost::GraphicsDesc>(
-			frost::GraphicsDesc{ frost::RendererType::Count /*auto*/ });
+			frost::GraphicsDesc{ frost::RendererType::OpenGL /*auto*/ });
 		app.addPlugins<frost::GraphicsPlugin>();
 
 		app.insertResource<frost::SceneDesc>();
 		app.addPlugins<frost::ScenePlugin>();
-
-		app.insertResource<frost::DevmenuDesc>();
-		app.addPlugins<frost::DevmenuPlugin>();
 	}
+
+#if HELLOWORLD_CONFIG_EDITOR
+    if (!cmdLine.hasArg("game"))
+    {
+        frost::EditorDesc editor;
+        editor.projectPath = FROST_EXAMPLE_PROJECT;
+        editor.offlinePath = "offline";
+        editor.runtimePath = "runtime";
+        app.insertResource<frost::EditorDesc>(editor);
+        app.addPlugins<frost::EditorPlugin>();
+    }
+#endif
+
 	app.run();
 
 	return frost::kExitSuccess;

@@ -50,6 +50,7 @@ target_include_directories(
 
 # All configurations
 target_compile_definitions(frost PUBLIC "FROST_CONFIG_DEBUG=$<IF:$<CONFIG:Debug>,1,$<BOOL:${FROST_CONFIG_DEBUG}>>")
+target_compile_definitions(frost PUBLIC "FROST_CONFIG_PROFILER=$<BOOL:${FROST_CONFIG_PROFILER}>")
 target_compile_definitions(frost PUBLIC "__STDC_LIMIT_MACROS")
 target_compile_definitions(frost PUBLIC "__STDC_FORMAT_MACROS")
 target_compile_definitions(frost PUBLIC "__STDC_CONSTANT_MACROS")

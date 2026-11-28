@@ -1,11 +1,11 @@
 /*
  * Copyright 2026-2027 Marcus Nesse Madland. All rights reserved.
- * License: https://github.com/marcusnessemadland/bx/blob/main/LICENSE
+ * License: See LICENSE in the project root.
  */
 
 #include <algorithm>
 
-#include <graphics.h>
+#include <graphics/graphics.h>
 #include <frost/settings.h>
 #include <frost/file.h>
 #include "../../3rdparty/mikktspace/mikktspace.h"
@@ -22,7 +22,7 @@ namespace stl = tinystl;
 
 #include <meshoptimizer/src/meshoptimizer.h>
 
-#define CGLTF_VALIDATE_ENABLE_ASSERTS BX_CONFIG_DEBUG
+#define CGLTF_VALIDATE_ENABLE_ASSERTS FROST_CONFIG_DEBUG
 #define CGLTF_IMPLEMENTATION
 #include <cgltf/cgltf.h>
 
@@ -162,7 +162,6 @@ struct Mesh
 	CoordinateSystem m_coordinateSystem;
 };
 
-static uint32_t s_obbSteps = 17;
 
 void optimizeVertexCache(uint16_t* _indices, uint32_t _numIndices, uint32_t _numVertices)
 {
@@ -203,7 +202,7 @@ void writeCompressedIndices(
 	if (0 == compressedSize)
 	{
 		free(compressedIndices);
-		BX_ERROR_SET(_err, bx::kErrorReaderWriterWrite, "Unable to compress mesh indices.");
+		FROST_ERROR_SET(_err, bx::kErrorReaderWriterWrite, "Unable to compress mesh indices.");
 		return;
 	}
 
@@ -234,7 +233,7 @@ void writeCompressedVertices(
 	if (0 == compressedSize)
 	{
 		free(compressedVertices);
-		BX_ERROR_SET(_err, bx::kErrorReaderWriterWrite, "Unable to compress mesh vertices.");
+		FROST_ERROR_SET(_err, bx::kErrorReaderWriterWrite, "Unable to compress mesh vertices.");
 		return;
 	}
 
@@ -301,7 +300,7 @@ static void generateTangents(Mesh& _mesh)
 	}
 }
 
-#if BX_CPU_ENDIAN_BIG
+#if FROST_CPU_ENDIAN_BIG
 static void swapMeshVertices(void* _data, uint32_t _count, const bgfx::VertexLayout& _layout)
 {
 	for (uint32_t ii = 0; ii < bgfx::Attrib::Count; ++ii)
@@ -345,7 +344,7 @@ static void swapMeshVertices(void* _data, uint32_t _count, const bgfx::VertexLay
 		}
 	}
 }
-#endif // BX_CPU_ENDIAN_BIG
+#endif // FROST_CPU_ENDIAN_BIG
 
 
 static void writeMeshFloat(bx::WriterI* _writer, float _value, bx::Error* _err)
@@ -363,30 +362,10 @@ void write(
 	, bx::Error* _err
 	)
 {
-	bx::Sphere maxSphere;
-	bx::Sphere minSphere;
-	bx::calcMaxBoundingSphere(maxSphere, _vertices, _numVertices, _stride);
-	bx::calcMinBoundingSphere(minSphere, _vertices, _numVertices, _stride);
-	const bx::Sphere& sphere = minSphere.radius < maxSphere.radius ? minSphere : maxSphere;
-
 	bx::Aabb aabb;
 	bx::toAabb(aabb, _vertices, _numVertices, _stride);
-	bx::Obb obb;
-	bx::calcObb(obb, _vertices, _numVertices, _stride, s_obbSteps);
-
-	const float bounds[] =
-	{
-		sphere.center.x, sphere.center.y, sphere.center.z, sphere.radius,
-		aabb.min.x, aabb.min.y, aabb.min.z, aabb.max.x, aabb.max.y, aabb.max.z,
-	};
-	for (uint32_t ii = 0; ii < BX_COUNTOF(bounds); ++ii)
-	{
-		writeMeshFloat(_writer, bounds[ii], _err);
-	}
-	for (uint32_t ii = 0; ii < BX_COUNTOF(obb.mtx); ++ii)
-	{
-		writeMeshFloat(_writer, obb.mtx[ii], _err);
-	}
+	const float bounds[] = { aabb.min.x, aabb.min.y, aabb.min.z, aabb.max.x, aabb.max.y, aabb.max.z };
+	for (float value : bounds) { writeMeshFloat(_writer, value, _err); }
 }
 
 void write(
@@ -406,16 +385,8 @@ void write(
 	if (UINT16_MAX < _primitives.size()
 	|| (_compress && (0 != stride % 4 || 256 < stride) ) )
 	{
-		BX_ERROR_SET(_err, bx::kErrorReaderWriterWrite, "Mesh group exceeds its format limits.");
+		FROST_ERROR_SET(_err, bx::kErrorReaderWriterWrite, "Mesh group exceeds its format limits.");
 		return;
-	}
-	for (PrimitiveArray::const_iterator it = _primitives.begin(); it != _primitives.end(); ++it)
-	{
-		if (UINT16_MAX < it->m_name.size() )
-		{
-			BX_ERROR_SET(_err, bx::kErrorReaderWriterWrite, "Mesh primitive name is too long.");
-			return;
-		}
 	}
 	write(_writer, _vertices, _numVertices, stride, _err);
 
@@ -454,15 +425,14 @@ void write(
 	bx::writeLE(_writer, _numIndices, _err);
 	bx::writeLE(_writer, uint32_t(_compress ? frost::MeshFormat::VertexCompressed | frost::MeshFormat::IndexCompressed : 0), _err);
 	bx::writeLE(_writer, _materialSlot, _err);
-	bx::writeLE(_writer, uint16_t(_primitives.size() ), _err);
 
 	const uint8_t* vertexData = _vertices;
-#if BX_CPU_ENDIAN_BIG
+#if FROST_CPU_ENDIAN_BIG
 	uint8_t* encodedVertices = new uint8_t[_numVertices * stride];
 	bx::memCopy(encodedVertices, _vertices, _numVertices * stride);
 	swapMeshVertices(encodedVertices, _numVertices, _layout);
 	vertexData = encodedVertices;
-#endif // BX_CPU_ENDIAN_BIG
+#endif // FROST_CPU_ENDIAN_BIG
 
 	if (_compress)
 	{
@@ -480,37 +450,11 @@ void write(
 		}
 	}
 
-#if BX_CPU_ENDIAN_BIG
+#if FROST_CPU_ENDIAN_BIG
 	delete [] encodedVertices;
-#endif // BX_CPU_ENDIAN_BIG
+#endif // FROST_CPU_ENDIAN_BIG
 
-	for (PrimitiveArray::const_iterator it = _primitives.begin(); it != _primitives.end(); ++it)
-	{
-		const Primitive& prim = *it;
-		bx::writeLE(_writer, uint16_t(prim.m_name.size() ), _err);
-		bx::write(_writer, prim.m_name.c_str(), uint32_t(prim.m_name.size() ), _err);
-		bx::writeLE(_writer, prim.m_startIndex, _err);
-		bx::writeLE(_writer, prim.m_numIndices, _err);
 
-		// Vertex-fetch optimization can reorder vertices across primitive ranges.
-		// Bounds and ranges must be calculated from the resulting index buffer.
-		uint32_t firstVertex = UINT32_MAX;
-		uint32_t lastVertex = 0;
-		float* positions = new float[prim.m_numIndices * 3];
-		for (uint32_t ii = 0; ii < prim.m_numIndices; ++ii)
-		{
-			const uint16_t index = _indices[prim.m_startIndex + ii];
-			firstVertex = bx::min(firstVertex, uint32_t(index) );
-			lastVertex = bx::max(lastVertex, uint32_t(index) );
-			float position[4];
-			bgfx::vertexUnpack(position, bgfx::Attrib::Position, _layout, _vertices, index);
-			bx::memCopy(&positions[ii * 3], position, 3 * sizeof(float) );
-		}
-		bx::writeLE(_writer, firstVertex, _err);
-		bx::writeLE(_writer, lastVertex - firstVertex + 1, _err);
-		write(_writer, positions, prim.m_numIndices, 3 * sizeof(float), _err);
-		delete [] positions;
-	}
 }
 
 
@@ -642,7 +586,7 @@ void parseObj(char* _data, uint32_t _size, Mesh* _mesh, bool _hasBc)
 
 	for (bx::StringView next(_data, _size); !next.isEmpty(); )
 	{
-		next = bx::tokenizeCommandLine(next, commandLine, len, argc, argv, BX_COUNTOF(argv), '\n');
+		next = bx::tokenizeCommandLine(next, commandLine, len, argc, argv, FROST_COUNTOF(argv), '\n');
 
 		if (0 < argc)
 		{
@@ -906,7 +850,7 @@ void processGltfNode(cgltf_node* _node, Mesh* _mesh, Group* _group, bool _hasBc)
 				cgltf_accessor* accessor = attribute->data;
 				cgltf_size accessorCount = accessor->count;
 
-				BX_ASSERT(numVertex == accessorCount, "Invalid attribute count");
+				FROST_ASSERT(numVertex == accessorCount, "Invalid attribute count");
 
 				cgltf_size floatCount = cgltf_accessor_unpack_floats(accessor, NULL, 0);
 				float* accessorData = (float*)malloc(floatCount * sizeof(float) );
@@ -1105,10 +1049,6 @@ static const bx::CommandLineOption s_options[] =
 	{ 's',  "scale",       1, "<num>",       "Scale factor."                                               },
 	{ '\0', "ccw",         0, NULL,          "Front face is counter-clockwise winding order."              },
 	{ '\0', "flipv",       0, NULL,          "Flip texture coordinate V."                                  },
-	{ '\0', "obb",         1, "<num>",       "Number of steps for calculating oriented bounding box.\n"
-	                                         "Defaults to 17.\n"
-	                                         "Less steps = less precise OBB.\n"
-	                                         "More steps = slower calculation."                            },
 	{ '\0', "packnormal",  1, "<num>",       "Normal packing.\n"
 	                                         "0 - unpacked 12 bytes. (default)\n"
 	                                         "1 - packed 4 bytes."                                         },
@@ -1154,7 +1094,7 @@ void help(const char* _error = NULL)
 		);
 
 	bx::Error err;
-	bx::write(bx::getStdOut(), s_options, BX_COUNTOF(s_options), &err);
+	bx::write(bx::getStdOut(), s_options, FROST_COUNTOF(s_options), &err);
 
 	bx::printf(
 		  "\n"
@@ -1164,7 +1104,7 @@ void help(const char* _error = NULL)
 
 int main(int _argc, const char* _argv[])
 {
-	bx::CommandLine cmdLine(_argc, _argv, s_options, BX_COUNTOF(s_options) );
+	bx::CommandLine cmdLine(_argc, _argv, s_options, FROST_COUNTOF(s_options) );
 
 	if (cmdLine.hasArg('v', "version") )
 	{
@@ -1187,7 +1127,7 @@ int main(int _argc, const char* _argv[])
 	if (NULL != unknown)
 	{
 		char error[256];
-		bx::snprintf(error, BX_COUNTOF(error), "Unknown option '%s'.", unknown);
+		bx::snprintf(error, FROST_COUNTOF(error), "Unknown option '%s'.", unknown);
 		help(error);
 		return bx::kExitFailure;
 	}
@@ -1269,8 +1209,6 @@ int main(int _argc, const char* _argv[])
 
 	bool compress = cmdLine.hasArg('c', "compress") || importBool("compress", false);
 
-	cmdLine.hasArg(s_obbSteps, '\0', "obb");
-	s_obbSteps = bx::min(bx::max(s_obbSteps, 1), 90);
 
 	uint32_t packNormal = importUint("packNormal", 0);
 	cmdLine.hasArg(packNormal, '\0', "packnormal");
@@ -1290,7 +1228,7 @@ int main(int _argc, const char* _argv[])
 	outputCoordinateSystem.m_handedness = bx::Handedness::Left;
 	outputCoordinateSystem.m_forward = Axis::PositiveZ;
 	outputCoordinateSystem.m_up = Axis::PositiveY;
-	for (uint32_t ii = 0; ii < BX_COUNTOF(s_coordinateSystemMappings); ++ii)
+	for (uint32_t ii = 0; ii < FROST_COUNTOF(s_coordinateSystemMappings); ++ii)
 	{
 		if (cmdLine.hasArg(s_coordinateSystemMappings[ii].m_param) || 0 == frost::strCmp(coordinateSystem, s_coordinateSystemMappings[ii].m_param))
 		{
@@ -1587,7 +1525,7 @@ int main(int _argc, const char* _argv[])
 	}
 	uint32_t numGroups = 0;
 	CompiledLod lods[4];
-	const uint16_t numLods = generateLods ? uint16_t(BX_COUNTOF(lods)) : 1;
+	const uint16_t numLods = generateLods ? uint16_t(FROST_COUNTOF(lods)) : 1;
 
 	Primitive prim;
 	prim.m_startVertex = 0;
@@ -1764,7 +1702,7 @@ int main(int _argc, const char* _argv[])
 			prim.m_startIndex  = numIndices;
 		}
 
-		BX_TRACE("%3d: s %5d, n %5d, %s\n"
+		FROST_TRACE("%3d: s %5d, n %5d, %s\n"
 			, ii
 			, groupIt->m_startTriangle
 			, groupIt->m_numTriangles
@@ -1772,7 +1710,7 @@ int main(int _argc, const char* _argv[])
 			);
 	}
 
-	BX_ASSERT(0 == primitives.size(), "Not all primitives are written");
+	FROST_ASSERT(0 == primitives.size(), "Not all primitives are written");
 
 	uint16_t writtenLods = 0;
 	uint64_t previousIndices = UINT64_MAX;
@@ -1782,7 +1720,7 @@ int main(int _argc, const char* _argv[])
 		const int64_t size = bx::seek(&lods[level].writer);
 		if (size > INT32_MAX)
 		{
-			BX_ERROR_SET(&err, bx::kErrorReaderWriterWrite, "Mesh LOD exceeds the asset size limit.");
+			FROST_ERROR_SET(&err, bx::kErrorReaderWriterWrite, "Mesh LOD exceeds the asset size limit.");
 			break;
 		}
 		bx::writeLE(&writer, numGroups, &err);
@@ -1794,7 +1732,7 @@ int main(int _argc, const char* _argv[])
 	const int64_t outputSize = bx::seek(&writer);
 	if (0 == numGroups || outputSize > UINT32_MAX)
 	{
-		BX_ERROR_SET(&err, bx::kErrorReaderWriterWrite, "Mesh is empty or exceeds the asset size limit.");
+		FROST_ERROR_SET(&err, bx::kErrorReaderWriterWrite, "Mesh is empty or exceeds the asset size limit.");
 	}
 	header.payloadSize = uint32_t(outputSize - header.payloadOffset);
 	frost::writeAssetHeader(headerBytes, sizeof(headerBytes), header, frost::ErrorAssert{});

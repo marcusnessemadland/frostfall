@@ -11,17 +11,18 @@ namespace bgfx
 	extern bool g_verbose;
 }
 
+#include <frost/frost.h>
 #include <bx/bx.h>
 
 // HLSL compilation support:
 // - Windows: Native D3DCompiler DLL
 // - Linux/macOS: d3d4linux (Wine-based D3DCompiler via IPC)
 #ifndef SHADERC_CONFIG_HAS_D3DCOMPILER
-#	if BX_PLATFORM_WINDOWS
+#	if FROST_PLATFORM_WINDOWS
 #		if __has_include(<d3dcompiler.h>)
 #			define SHADERC_CONFIG_HAS_D3DCOMPILER 1
 #		endif
-#	elif BX_PLATFORM_LINUX
+#	elif FROST_PLATFORM_LINUX
 #		if __has_include(<d3d4linux.h>)
 #			define SHADERC_CONFIG_HAS_D3DCOMPILER 1
 #		endif
@@ -38,8 +39,8 @@ namespace bgfx
 // - macOS: Not supported (no DXC dynamic library available)
 #ifndef SHADERC_CONFIG_HAS_DXC
 #	define SHADERC_CONFIG_HAS_DXC (0  \
-		|| BX_PLATFORM_WINDOWS     \
-		|| BX_PLATFORM_LINUX       \
+		|| FROST_PLATFORM_WINDOWS     \
+		|| FROST_PLATFORM_LINUX       \
 		)
 #endif // SHADERC_CONFIG_HAS_DXC
 

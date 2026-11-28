@@ -1,9 +1,9 @@
 /*
  * Copyright 2026-2027 Marcus Nesse Madland. All rights reserved.
- * License: https://github.com/marcusnessemadland/bx/blob/main/LICENSE
+ * License: See LICENSE in the project root.
  */
 
-#include <graphics.h>
+#include <graphics/graphics.h>
 #include <frost/commandline.h>
 #include <frost/file.h>
 #include <frost/scanner.h>

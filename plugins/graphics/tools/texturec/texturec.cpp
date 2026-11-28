@@ -3,9 +3,10 @@
  * License: https://github.com/bkaradzic/bimg/blob/master/LICENSE
  */
 
-#include <graphics.h>
+#include <graphics/graphics.h>
 #include <frost/settings.h>
 #include <frost/file.h>
+#include <frost/error.h>
 #include <bx/allocator.h>
 #include <bx/readerwriter.h>
 #include <bx/endian.h>
@@ -19,12 +20,68 @@
 #include <bx/file.h>
 
 #include <string>
-#include <cstring>
 
 #define BIMG_TEXTUREC_VERSION_MAJOR 1
 #define BIMG_TEXTUREC_VERSION_MINOR 18
 
-BX_ERROR_RESULT(TEXTRUREC_ERROR, BX_MAKEFOURCC('t', 'c', 0, 0) );
+static constexpr bx::ErrorResult TEXTRUREC_ERROR = { FROST_MAKEFOURCC('t', 'c', 0, 0) };
+
+static uint8_t minimumAlpha(const bimg::ImageMip& _mip, bimg::TextureFormat::Enum _format)
+{
+	uint8_t result = 255;
+	if (bimg::TextureFormat::RGBA8 == _format)
+	{
+		for (uint32_t ii = 3; ii < _mip.m_size; ii += 4)
+		{
+			result = bx::min(result, _mip.m_data[ii]);
+		}
+	}
+	else if (bimg::TextureFormat::BC3 == _format)
+	{
+		for (uint32_t ii = 0; ii < _mip.m_size && result > 0; ii += 16)
+		{
+			const uint8_t* block = _mip.m_data + ii;
+			uint8_t alpha[8] = { block[0], block[1], 0, 0, 0, 0, 0, 255 };
+			uint32_t count = 4;
+			if (alpha[0] > alpha[1])
+			{
+				count = 6;
+			}
+			for (uint32_t jj = 0; jj < count; ++jj)
+			{
+				alpha[jj + 2] = uint8_t(((count - jj) * alpha[0] + (jj + 1) * alpha[1]) / (count + 1));
+			}
+			uint64_t selectors = 0;
+			for (uint32_t jj = 0; jj < 6; ++jj)
+			{
+				selectors |= uint64_t(block[jj + 2]) << (jj * 8);
+			}
+			for (uint32_t jj = 0; jj < 16; ++jj)
+			{
+				result = bx::min(result, alpha[selectors & 7]);
+				selectors >>= 3;
+			}
+		}
+	}
+	else
+	{
+		// Unknown alpha encodings keep their alpha test.
+		return 0;
+	}
+	return result;
+}
+
+static uint8_t minimumAlpha(const bimg::ImageContainer& _image)
+{
+	uint8_t result = 255;
+	for (uint8_t ii = 0; ii < _image.m_numMips; ++ii)
+	{
+		bimg::ImageMip mip;
+		if (!bimg::imageGetRawData(_image, 0, ii, _image.m_data, _image.m_size, mip)) { return 0; }
+		result = bx::min(result, minimumAlpha(mip, _image.m_format));
+	}
+	return result;
+}
 
 struct Options
 {
@@ -36,7 +93,6 @@ struct Options
 	bimg::LightingModel::Enum radiance = bimg::LightingModel::Count;
 	bool mips      = false;
 	bool normalMap = false;
-	bool normalMapRG = false;
 	bool equirect  = false;
 	bool strip     = false;
 	bool iqa       = false;
@@ -44,7 +100,6 @@ struct Options
 	bool sdf       = false;
 	bool alphaTest = false;
 	bool linear    = false;
-	uint8_t channels[4] = { 0, 1, 2, 3 };
 };
 
 void imageRgba32fNormalize(void* _dst, uint32_t _width, uint32_t _height, uint32_t _srcPitch, const void* _src)
@@ -94,7 +149,8 @@ void imagePremultiplyAlpha(void* _inOut, uint32_t _width, uint32_t _height, uint
 
 bimg::ImageContainer* convert(bx::AllocatorI* _allocator, const void* _inputData, uint32_t _inputSize, const Options& _options, bx::Error* _err)
 {
-	BX_ERROR_SCOPE(_err);
+	bx::ErrorAssert ignoredError;
+	if (NULL == _err) { _err = &ignoredError; }
 
 	const uint8_t* inputData = (uint8_t*)_inputData;
 
@@ -104,27 +160,6 @@ bimg::ImageContainer* convert(bx::AllocatorI* _allocator, const void* _inputData
 	if (!_err->isOk() )
 	{
 		return NULL;
-	}
-	if (NULL != input && (_options.channels[0] != 0 || _options.channels[1] != 1 || _options.channels[2] != 2 || _options.channels[3] != 3))
-	{
-		bimg::ImageContainer* converted = bimg::imageConvert(_allocator, bimg::TextureFormat::RGBA32F, *input);
-		bimg::imageFree(input); input = converted;
-		if (NULL == input) { BX_ERROR_SET(_err, TEXTRUREC_ERROR, "Unable to swizzle texture channels."); return NULL; }
-		for (uint16_t side = 0; side < input->m_numLayers * (input->m_cubeMap ? 6 : 1); ++side)
-		{
-			for (uint8_t mip = 0; mip < input->m_numMips; ++mip)
-			{
-				bimg::ImageMip raw;
-				bimg::imageGetRawData(*input, side, mip, input->m_data, input->m_size, raw);
-				float* pixels = (float*)const_cast<uint8_t*>(raw.m_data);
-				for (uint32_t ii = 0; ii < raw.m_width * raw.m_height * bx::max(1u, raw.m_depth); ++ii)
-				{
-					float* pixel = pixels + ii * 4;
-					const float channels[] = { pixel[0], pixel[1], pixel[2], pixel[3], 0.0f, 1.0f };
-					for (uint8_t cc = 0; cc < 4; ++cc) { pixel[cc] = channels[_options.channels[cc]]; }
-				}
-			}
-		}
 	}
 
 	if (NULL != input)
@@ -178,7 +213,7 @@ bimg::ImageContainer* convert(bx::AllocatorI* _allocator, const void* _inputData
 			{
 				bimg::imageFree(input);
 
-				BX_ERROR_SET(_err, TEXTRUREC_ERROR, "Input image format is not equirectangular projection (expected aspect ratio is 2:1).");
+				FROST_ERROR_SET(_err, TEXTRUREC_ERROR, "Input image format is not equirectangular projection (expected aspect ratio is 2:1).");
 				return NULL;
 			}
 		}
@@ -196,7 +231,7 @@ bimg::ImageContainer* convert(bx::AllocatorI* _allocator, const void* _inputData
 			{
 				bimg::imageFree(input);
 
-				BX_ERROR_SET(_err, TEXTRUREC_ERROR, "Input image format is not horizontal or vertical strip.");
+				FROST_ERROR_SET(_err, TEXTRUREC_ERROR, "Input image format is not horizontal or vertical strip.");
 				return NULL;
 			}
 		}
@@ -416,9 +451,7 @@ bimg::ImageContainer* convert(bx::AllocatorI* _allocator, const void* _inputData
 								float* inout = &rgba32f[offset];
 								inout[0] = inout[0] * 2.0f - 1.0f;
 								inout[1] = inout[1] * 2.0f - 1.0f;
-								inout[2] = _options.normalMapRG
-									? bx::sqrt(bx::max(0.0f, 1.0f - inout[0] * inout[0] - inout[1] * inout[1]))
-									: inout[2] * 2.0f - 1.0f;
+								inout[2] = inout[2] * 2.0f - 1.0f;
 								inout[3] = inout[3] * 2.0f - 1.0f;
 							}
 						}
@@ -953,7 +986,7 @@ static bool isInList(const char* const* _list, const bx::StringView& _ext)
 
 static const char* getFileFormatDesc(const bx::StringView& _ext)
 {
-	for (uint32_t ii = 0; ii < BX_COUNTOF(s_fileFormatDesc); ++ii)
+	for (uint32_t ii = 0; ii < FROST_COUNTOF(s_fileFormatDesc); ++ii)
 	{
 		if (bx::isEqual(_ext, s_fileFormatDesc[ii].ext, false) )
 		{
@@ -987,12 +1020,12 @@ static int32_t writeFileFormats(bx::WriterI* _writer, bx::Error* _err)
 
 	const char* const* inputExt = bimg::getSupportedExt();
 
-	for (const char* const* ext = inputExt; NULL != *ext && num < int32_t(BX_COUNTOF(formats) ); ++ext)
+	for (const char* const* ext = inputExt; NULL != *ext && num < int32_t(FROST_COUNTOF(formats) ); ++ext)
 	{
 		formats[num++] = { *ext, true, isInList(s_outputExt, *ext) };
 	}
 
-	for (const char* const* ext = s_outputExt; NULL != *ext && num < int32_t(BX_COUNTOF(formats) ); ++ext)
+	for (const char* const* ext = s_outputExt; NULL != *ext && num < int32_t(FROST_COUNTOF(formats) ); ++ext)
 	{
 		if (!isInList(inputExt, *ext) )
 		{
@@ -1094,7 +1127,7 @@ void help(const char* _error = NULL, bool _showHelp = true)
 		  "Options:\n"
 		);
 
-	bx::write(bx::getStdOut(), s_options, BX_COUNTOF(s_options), &err);
+	bx::write(bx::getStdOut(), s_options, FROST_COUNTOF(s_options), &err);
 
 	bx::printf(
 		  "\n"
@@ -1145,7 +1178,7 @@ public:
 
 int main(int _argc, const char* _argv[])
 {
-	bx::CommandLine cmdLine(_argc, _argv, s_options, BX_COUNTOF(s_options) );
+	bx::CommandLine cmdLine(_argc, _argv, s_options, FROST_COUNTOF(s_options) );
 
 	if (cmdLine.hasArg('v', "version") )
 	{
@@ -1192,7 +1225,7 @@ int main(int _argc, const char* _argv[])
 	if (NULL != unknown)
 	{
 		char error[256];
-		bx::snprintf(error, BX_COUNTOF(error), "Unknown option '%s'.", unknown);
+		bx::snprintf(error, FROST_COUNTOF(error), "Unknown option '%s'.", unknown);
 		help(error);
 		return bx::kExitFailure;
 	}
@@ -1289,25 +1322,12 @@ int main(int _argc, const char* _argv[])
 
 	options.sdf       = cmdLine.hasArg("sdf");
 	options.mips      = cmdLine.hasArg('m', "mips") || importBool("mips", false);
-	options.normalMapRG = importBool("normalMapRG", false);
-	options.normalMap = cmdLine.hasArg('n', "normalmap") || importBool("normalMap", false) || options.normalMapRG;
+	options.normalMap = cmdLine.hasArg('n', "normalmap") || importBool("normalMap", false);
 	options.equirect  = cmdLine.hasArg("equirect");
 	options.strip     = cmdLine.hasArg("strip");
 	options.iqa       = cmdLine.hasArg("iqa");
 	options.pma       = cmdLine.hasArg("pma");
 	options.linear    = cmdLine.hasArg("linear") || importBool("linear", false);
-	const auto swizzle = settings.get("swizzle");
-	if (!swizzle.isEmpty())
-	{
-		if (swizzle.getLength() != 4) { help("Swizzle requires four channels from rgba01."); return 1; }
-		const char* channels = "rgba01";
-		for (uint8_t ii = 0; ii < 4; ++ii)
-		{
-			const char* channel = std::strchr(channels, swizzle.getPtr()[ii]);
-			if (NULL == channel) { help("Swizzle requires four channels from rgba01."); return 1; }
-			options.channels[ii] = uint8_t(channel - channels);
-		}
-	}
 
 	if (options.equirect
 	&&  options.strip)
@@ -1467,7 +1487,7 @@ int main(int _argc, const char* _argv[])
 				frost::writeAssetHeader(headerBytes, sizeof(headerBytes), header, frost::ErrorAssert{});
 				bx::write(&writer, headerBytes, sizeof(headerBytes), &err);
 				// The vendored DDS writer does not preserve its sRGB flag.
-				bx::writeLE(&writer, uint32_t(options.linear ? 0 : frost::TextureAssetFlags::Srgb), &err);
+				bx::writeLE(&writer, uint32_t(options.linear ? 0 : frost::TextureAssetFlags::Srgb) | (uint32_t(minimumAlpha(*output)) << 8), &err);
 			}
 			if (!bx::strFindI(saveAs, "ktx2").isEmpty() )
 			{
@@ -1533,7 +1553,7 @@ int main(int _argc, const char* _argv[])
 			if (cooked)
 			{
 				const int64_t size = bx::seek(&writer);
-				if (size > UINT32_MAX) { BX_ERROR_SET(&err, TEXTRUREC_ERROR, "Texture exceeds the asset size limit."); }
+				if (size > UINT32_MAX) { FROST_ERROR_SET(&err, TEXTRUREC_ERROR, "Texture exceeds the asset size limit."); }
 				header.payloadSize = uint32_t(size - frost::kAssetHeaderSize);
 				frost::writeAssetHeader(headerBytes, sizeof(headerBytes), header, frost::ErrorAssert{});
 				bx::seek(&writer, 0, bx::Whence::Begin);

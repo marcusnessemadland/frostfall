@@ -1,0 +1,390 @@
+/*
+ * Copyright 2026-2027 Marcus Nesse Madland. All rights reserved.
+ * License: See LICENSE in the project root.
+ */
+
+#ifndef FROST_PLUGIN_GRAPHICS_H_HEADER_GUARD
+#define FROST_PLUGIN_GRAPHICS_H_HEADER_GUARD
+
+#include <frost/ecs.h>
+#include <frost/reflection.h>
+#include <frost/asset.h>
+#include <frost/handle.h>
+#include <frost/math.h>
+#include <frost/string.h>
+
+namespace frost
+{
+	FROST_HANDLE(MeshHandle);
+	FROST_ERROR_RESULT(kErrorMeshCreate, FROST_MAKEFOURCC('m', 's', 'h', 'c') );
+	FROST_ERROR_RESULT(kErrorMeshFormat, FROST_MAKEFOURCC('m', 's', 'h', 'f') );
+	constexpr uint32_t kAssetTypeMesh = FROST_MAKEFOURCC('M', 'E', 'S', 'H');
+	constexpr uint32_t kMeshVersion   = 4;
+
+	FROST_HANDLE(TextureHandle);
+	FROST_ERROR_RESULT(kErrorTextureCreate, FROST_MAKEFOURCC('t', 'x', 'c', 'r') );
+	FROST_ERROR_RESULT(kErrorTextureFormat, FROST_MAKEFOURCC('t', 'x', 'f', 'm') );
+	constexpr uint32_t kAssetTypeTexture = FROST_MAKEFOURCC('T', 'E', 'X', 'R');
+	constexpr uint32_t kTextureVersion = 2;
+
+	FROST_HANDLE(MaterialHandle);
+	FROST_ERROR_RESULT(kErrorMaterialCreate, FROST_MAKEFOURCC('m', 't', 'c', 'r') );
+	FROST_ERROR_RESULT(kErrorMaterialFormat, FROST_MAKEFOURCC('m', 't', 'f', 'm') );
+	constexpr uint32_t kAssetTypeMaterial = FROST_MAKEFOURCC('M', 'A', 'T', 'L');
+	constexpr uint32_t kMaterialVersion = 1;
+
+	constexpr uint32_t kMaterialPayloadSize = 96; // TODO: Should not be here
+
+	///
+	struct RendererType
+	{
+		enum Enum
+		{
+			Noop,       //!< No rendering.
+			Agc,        //!< AGC
+			Direct3D11, //!< Direct3D 11.0
+			Direct3D12, //!< Direct3D 12.0
+			Gnm,        //!< GNM
+			Metal,      //!< Metal
+			Nvn,        //!< NVN
+			OpenGLES,   //!< OpenGL ES 3.0+
+			OpenGL,     //!< OpenGL 4.3+
+			Vulkan,     //!< Vulkan
+			WebGPU,     //!< WebGPU
+
+			Count		//!< Auto detection.
+		};
+	};
+
+	///
+	struct CameraProjection
+	{
+		enum Enum
+		{
+			Perspective,
+			Orthographic,
+
+			Count
+		};
+	};
+
+	///
+	struct TextureAssetFlags
+	{
+		enum : uint32_t
+		{
+			Srgb = 0x1
+		};
+	};
+
+	///
+	struct MaterialTexture
+	{
+		enum Enum
+		{
+			BaseColor,
+			Normal,
+			MetallicRoughness,
+			Occlusion,
+			Emissive,
+
+			Count
+		};
+	};
+
+	///
+	struct MaterialFlags
+	{
+		enum : uint32_t
+		{
+			Masked = 0x1,
+			DoubleSided = 0x2
+		};
+	};
+
+	///
+	struct TextureSampler
+	{
+		enum : uint32_t
+		{
+			ClampU = 0x1,
+			ClampV = 0x2,
+			MirrorU = 0x4,
+			MirrorV = 0x8,
+			Point = 0x10,
+			Anisotropic = 0x20,
+		};
+	};
+
+	///
+	struct MeshFormat
+	{
+		enum : uint32_t
+		{
+			VertexCompressed = 0x1,
+			IndexCompressed  = 0x2,
+			Index32          = 0x4,
+		};
+	};
+
+	template<> struct ReflectAsset<MeshHandle> : ReflectHandle<MeshHandle> { static constexpr uint32_t assetType = kAssetTypeMesh; };
+	template<> struct ReflectAsset<TextureHandle> : ReflectHandle<TextureHandle> { static constexpr uint32_t assetType = kAssetTypeTexture; };
+	template<> struct ReflectAsset<MaterialHandle> : ReflectHandle<MaterialHandle> { static constexpr uint32_t assetType = kAssetTypeMaterial; };
+
+	FROST_REFLECT_ENUM(CameraProjection::Enum, "Perspective", "Orthographic");
+
+	///
+	struct MaterialCreate
+	{
+		float baseColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+		Vec3 emissive = { 0.0f, 0.0f, 0.0f };
+		float emissiveStrength = 1.0f;
+		float metallic = 0.0f;
+		float roughness = 1.0f;
+		float normalScale = 1.0f;
+		float occlusionStrength = 1.0f;
+		uint32_t flags = 0;
+		float alphaCutoff = 0.5f;
+		TextureHandle textures[MaterialTexture::Count];
+		uint32_t samplers[MaterialTexture::Count] = {};
+	};
+
+	///
+	/// Generic scene visibility; ancestors can hide an entire subtree.
+	struct VisibilityComponent { bool visible = true; };
+	inline bool isVisible(const World& world, Entity entity)
+	{
+		for (Entity current = entity; world.contains(current); current = world.getParent(current))
+			if (const auto* visibility = world.get<VisibilityComponent>(current); visibility && !visibility->visible)
+				return false;
+		return true;
+	}
+	struct MeshComponent
+	{
+		MeshHandle handle;
+		bool castShadows = true;
+		bool isStatic = true; //!< Transform, geometry and alpha coverage remain fixed until static data is invalidated.
+
+		FROST_REFLECT(MeshComponent, handle, castShadows, isStatic);
+	};
+
+	///
+	struct TransformComponent
+	{
+		Vec3 position = { 0.0f, 0.0f, 0.0f };
+		Quaternion rotation = { 0.0f, 0.0f, 0.0f, 1.0f };
+		Vec3 scale = { 1.0f, 1.0f, 1.0f };
+
+		FROST_REFLECT(TransformComponent, position, rotation, scale);
+	};
+
+	///
+	struct DirectionalLightComponent
+	{
+		Vec3 color = { 1.0f, 1.0f, 1.0f };     //!< Linear RGB illumination, clamped nonnegative.
+		float intensity = 1.0f; //!< Nonnegative multiplier; zero disables the light.
+		bool isStatic = false; //!< Cache light parameters once; shading and camera-dependent shadows still run each frame.
+		FROST_REFLECT(DirectionalLightComponent, color, intensity, isStatic);
+	};
+
+	/// All cameras and lights use TransformComponent. Local +Z is the viewing/emission direction.
+	struct PointLightComponent
+	{
+		Vec3 color = { 1.0f, 1.0f, 1.0f };
+		float intensity = 10.0f; //!< Candela, with inverse square attenuation.
+		float range = 10.0f;
+		float sourceRadius = 0.05f;
+		bool castShadows = true;
+		bool cacheShadows = true; //!< Cache static casters; movable casters still render every frame.
+
+		FROST_REFLECT(PointLightComponent, color, intensity, range, sourceRadius, castShadows, cacheShadows);
+	};
+
+	struct SpotLightComponent
+	{
+		Vec3 color = { 1.0f, 1.0f, 1.0f };
+		float intensity = 10.0f;
+		float range = 10.0f;
+		float sourceRadius = 0.05f;
+		float innerAngle = 25.0f; //!< Cone half angles in degrees.
+		float outerAngle = 40.0f;
+		bool castShadows = true;
+		bool cacheShadows = true; //!< Cache static casters; movable casters still render every frame.
+
+		FROST_REFLECT(SpotLightComponent, color, intensity, range, sourceRadius, innerAngle, outerAngle, castShadows, cacheShadows);
+	};
+
+	struct RectLightComponent
+	{
+		Vec3 color = { 1.0f, 1.0f, 1.0f };
+		float intensity = 10.0f; //!< Emitted radiance per unit area.
+		float range = 10.0f;
+		float sourceRadius = 0.05f;
+		float width = 1.0f;
+		float height = 1.0f;
+		bool twoSided = false;
+		bool castShadows = true; //!< Visibility is sampled from the rectangle center.
+		bool cacheShadows = true; //!< Cache static casters; movable casters still render every frame.
+
+		FROST_REFLECT(RectLightComponent, color, intensity, range, sourceRadius, width, height, twoSided, castShadows, cacheShadows);
+	};
+
+	/// Captures the sky as a raw HDR cubemap. Color/intensity are reserved for future GI.
+	struct SkyLightComponent
+	{
+		Vec3 color = { 1.0f, 1.0f, 1.0f };
+		float intensity = 1.0f;
+		bool isStatic = false; //!< Capture once when true, every frame otherwise.
+		uint16_t resolution = 256;
+		FROST_REFLECT(SkyLightComponent, color, intensity, isStatic, resolution);
+	};
+
+	/// Planned SSAO controls. Depth/normals and authored material AO are retained for its implementation.
+	struct AmbientOcclusionResource
+	{
+		bool enabled = true;
+	};
+
+	struct LocalShadowResource
+	{
+		uint16_t resolution = 512; //!< Read at startup; clamped to the device's atlas size limit.
+		uint16_t maxPointLights = 30; //!< Startup point/rect capacity; combined capacities must not exceed 30.
+		uint16_t maxSpotLights = 0; //!< Startup spotlight capacity.
+		float depthBias = 0.002f; //!< World units.
+		float normalBias = 0.01f;
+		float nearPlane = 0.01f; //!< Shadow clipping in world units, independent of emitter size.
+		uint32_t revision = 0; //!< Increment after changing static casters or shadow projections to rebuild static geometry and shadow caches.
+	};
+
+	/// Cascaded directional shadows.
+	struct DirectionalShadowResource
+	{
+		Entity light;
+		uint16_t resolution = 1024;
+		float distance = 150.0f;
+		float splitLambda = 0.7f;
+		float casterDistance = 200.0f;
+		float depthBias = 0.002f;
+		float normalBias = 1.0f;
+		float blend = 0.1f;
+		float filterRadius = 1.0f;
+	};
+
+	/// Hillaire atmosphere. Distances are kilometres, coefficients are per kilometre.
+	/// Transform position places the ground at world origin by default; world units are metres.
+	/// A DirectionalLightComponent on this entity supplies sunlight through its world rotation.
+	struct SkyAtmosphereComponent
+	{
+		float bottomRadius = 6360.0f;
+		float atmosphereHeight = 100.0f;
+		Vec3 rayleighScattering = { 0.005802f, 0.013558f, 0.0331f };
+		float rayleighHeight = 8.0f;
+		float mieScattering = 0.003996f;
+		float mieAbsorption = 0.000444f;
+		float mieHeight = 1.2f;
+		float mieAnisotropy = 0.8f;
+		Vec3 ozoneAbsorption = { 0.00065f, 0.001881f, 0.000085f };
+		Vec3 groundAlbedo = { 0.3f, 0.3f, 0.3f };
+		float multipleScattering = 1.0f;
+		float sunAngularDiameter = 0.53f;
+
+		FROST_REFLECT(SkyAtmosphereComponent, bottomRadius, atmosphereHeight, rayleighScattering, rayleighHeight,
+			mieScattering, mieAbsorption, mieHeight, mieAnisotropy, ozoneAbsorption, groundAlbedo, multipleScattering, sunAngularDiameter);
+	};
+
+	///
+	struct CameraComponent
+	{
+		CameraProjection::Enum projection = CameraProjection::Perspective;
+		float fov = 90.0f;
+		float orthographicHeight = 10.0f;
+		float nearPlane = 0.1f;
+		float farPlane = 1000.0f;
+		float exposure = -3.0f;
+
+		FROST_REFLECT(CameraComponent, projection, fov, orthographicHeight, nearPlane, farPlane, exposure);
+	};
+
+	/// Explicit camera entity; it must contain CameraComponent and TransformComponent.
+	struct ActiveCameraResource
+	{
+		Entity entity;
+	};
+
+	/// Submitted work for the most recently prepared frame.
+	struct MeshPassStats
+	{
+		uint32_t draws = 0;
+		uint32_t instances = 0;
+		uint32_t culled = 0;
+		uint32_t masked = 0;
+		uint64_t triangles = 0;
+	};
+
+	struct GraphicsStatsResource
+	{
+		MeshPassStats geometry;
+		MeshPassStats shadows;
+		MeshPassStats localShadows;
+		MeshPassStats cachedLocalShadows;
+		uint32_t shadowCaptures = 0;
+		uint32_t localLights = 0;
+		uint32_t meshes = 0;
+		uint32_t visibleMeshes = 0;
+		uint32_t sharedGeometries = 0;
+	};
+
+	///
+	MeshHandle createMesh(const Memory* _mem, const MaterialHandle* _materials, uint16_t _numMaterials, Error* _err = ErrorIgnore{});
+
+	///
+	MeshHandle createMesh(const Memory* _mem, Error* _err = ErrorIgnore{});
+
+	/// Create owned material bindings sharing the source mesh geometry. Invalid overrides keep the source material.
+	MeshHandle createMesh(MeshHandle _source, const MaterialHandle* _materials, uint16_t _numMaterials, Error* _err = ErrorIgnore{});
+
+	///
+	Guid getGuid(MeshHandle _handle);
+
+	///
+	void addRef(MeshHandle _handle);
+
+	///
+	void release(MeshHandle _handle);
+
+	///
+	uint16_t getMeshMaterialCount(MeshHandle _handle);
+
+	///
+	StringView getMeshMaterialName(MeshHandle _handle, uint16_t _slot);
+
+	///
+	TextureHandle createTexture(const Memory* _mem, Error* _err = ErrorIgnore{});
+
+	///
+	Guid getGuid(TextureHandle _handle);
+
+	///
+	void addRef(TextureHandle _handle);
+
+	///
+	void release(TextureHandle _handle);
+
+	///
+	MaterialHandle createMaterial(const MaterialCreate& _desc, Error* _err = ErrorIgnore{});
+
+	///
+	MaterialHandle createMaterial(const Memory* _mem, const TextureHandle* _textures, uint16_t _numTextures, Error* _err = ErrorIgnore{});
+
+	///
+	Guid getGuid(MaterialHandle _handle);
+
+	///
+	void addRef(MaterialHandle _handle);
+
+	///
+	void release(MaterialHandle _handle);
+
+} // namespace frost
+
+#endif // FROST_PLUGIN_GRAPHICS_H_HEADER_GUARD

@@ -3,7 +3,7 @@
  * License: See LICENSE in the project root.
  */
 
-#include <scene.h>
+#include <scene/scene.h>
 #include <frost/commandline.h>
 #include <frost/settings.h>
 #include <frost/file.h>
@@ -21,6 +21,8 @@
 #include <set>
 #include <thread>
 #include <atomic>
+#include <array>
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <cstdio>
@@ -193,15 +195,11 @@ struct Converter
 	cgltf_data* data = NULL;
 	fs::path input, output, runtime, tools;
 	unsigned workers = 4, maxTextureSize = 0;
-	bool compile = true, shareMaterialBakes = false;
-	std::vector<std::string> excludes;
-	std::map<std::string, fs::path> materialOverrides;
-	std::map<std::string, fs::path> textureOverrides;
-	std::set<std::string> usedOverrides;
-	std::set<std::string> usedTextureOverrides;
-	std::set<fs::path> overrideJobs;
-	std::set<fs::path> textureOverrideJobs;
-	unsigned relocatedImages = 0;
+	bool compile = true, shareMaterialBakes = false, renameOnly = false;
+	std::vector<std::string> meshNames, materialNames;
+	std::vector<std::array<std::string, 3>> imageNames;
+	std::set<std::string> assetNames;
+	std::string exclude;
 	std::vector<cgltf_node*> nodes;
 	std::vector<std::string> nodeNames;
 	std::map<const cgltf_node*, size_t> nodeIndices;
@@ -223,6 +221,133 @@ struct Converter
 	unsigned blended = 0, approximated = 0;
 	~Converter() { cgltf_free(data); }
 	fs::path assetPath(const std::string& name) const { return output / (name + ".asset"); }
+	std::string namedAsset(const std::string& prefix, const std::string& source, size_t index)
+	{
+		std::string base = safeName(source.c_str());
+		if (source.empty()) base = prefix + "Unnamed";
+		else if (base.rfind(prefix, 0) != 0 && !(prefix == "M_" && base.rfind("MI_", 0) == 0)) base = prefix + base;
+		std::string result = base;
+		const auto lower = [](std::string value) { std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) { return char(std::tolower(c)); }); return value; };
+		if (assetNames.count(lower(result))) result += "_" + std::to_string(index);
+		while (!assetNames.insert(lower(result)).second) result += '_';
+		return result;
+	}
+	void prepareNames()
+	{
+		for (size_t i = 0; i < data->meshes_count; ++i)
+		{
+			const char* name = data->meshes[i].name;
+			if (!name || !*name)
+				for (size_t n = 0; n < data->nodes_count; ++n)
+					if (data->nodes[n].mesh == &data->meshes[i] && data->nodes[n].name) { name = data->nodes[n].name; break; }
+			meshNames.push_back(namedAsset("SM_", name ? name : "", i));
+		}
+		for (size_t i = 0; i <= data->materials_count; ++i)
+			materialNames.push_back(namedAsset("M_", i < data->materials_count && data->materials[i].name ? data->materials[i].name : "Default", i));
+		for (size_t i = 0; i < data->images_count; ++i)
+		{
+			const auto& image = data->images[i];
+			std::string name = image.name ? image.name : "";
+			if (name.empty() && image.uri && std::strncmp(image.uri, "data:", 5) != 0)
+			{
+				std::string uri = image.uri; uri.resize(cgltf_decode_uri(uri.data()));
+				name = pathText(fs::u8path(uri).stem());
+			}
+			std::array<std::string, 3> names;
+			for (int usage = 0; usage < 3; ++usage)
+				names[usage] = namedAsset("T_", (name.empty() ? "Image_" + std::to_string(i) : name) + (usage == 0 ? "_color" : usage == 1 ? "_normal" : "_linear"), i);
+			imageNames.push_back(names);
+		}
+	}
+	static std::string fileText(const fs::path& path)
+	{
+		std::ifstream file(path, std::ios::binary);
+		return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+	}
+	static void replaceText(std::string& text, const std::string& before, const std::string& after)
+	{
+		for (size_t pos = 0; (pos = text.find(before, pos)) != std::string::npos; pos += after.size()) text.replace(pos, before.size(), after);
+	}
+	bool renameDescriptions()
+	{
+		struct Rename { std::string oldName, newName; bool mesh; };
+		std::vector<Rename> changes;
+		for (size_t i = 0; i < meshNames.size(); ++i) changes.push_back({"mesh_" + std::to_string(i), meshNames[i], true});
+		for (size_t i = 0; i < materialNames.size(); ++i) changes.push_back({"mat_" + std::to_string(i), materialNames[i], false});
+		for (size_t i = 0; i < imageNames.size(); ++i)
+			for (int usage = 0; usage < 3; ++usage)
+			{
+				const std::string suffix = usage == 0 ? "_color" : usage == 1 ? "_normal" : "_linear";
+				const std::string oldName = "tex_" + std::to_string(i) + suffix;
+				std::string newName = imageNames[i][usage];
+				if (fs::exists(assetPath(oldName)) && data->images[i].uri && std::strncmp(data->images[i].uri, "data:", 5) != 0)
+				{
+					const auto description = fileText(assetPath(oldName));
+					frost::DefaultAllocator allocator;
+					frost::Settings settings(&allocator, description.data(), uint32_t(description.size()));
+					const auto sourceValue = settings.get("source");
+					std::string uri = data->images[i].uri; uri.resize(cgltf_decode_uri(uri.data()));
+					const auto sourceName = sourceValue.isEmpty() ? fs::path{} : fs::u8path(std::string(sourceValue.getPtr(), sourceValue.getLength())).stem();
+					// An older export can reuse an image index for a different image.
+					// Preserve that asset's identity instead of mislabeling it as the new image.
+					if (!sourceValue.isEmpty() && sourceName != fs::u8path(uri).stem())
+						newName = namedAsset("T_", pathText(sourceName) + suffix, i);
+				}
+				changes.push_back({oldName, newName, false});
+			}
+		// Older exports can retain textures no longer referenced by the current glTF.
+		// Their source image still provides a useful name.
+		if (fs::exists(output))
+			for (const auto& file : fs::directory_iterator(output))
+			{
+				const auto stem = pathText(file.path().stem());
+				if (file.path().extension() != ".asset" || stem.rfind("tex_", 0) != 0 ||
+					std::any_of(changes.begin(), changes.end(), [&](const Rename& change) { return change.oldName == stem; })) continue;
+				const auto description = fileText(file.path());
+				frost::DefaultAllocator allocator;
+				frost::Settings settings(&allocator, description.data(), uint32_t(description.size()));
+				const auto sourceValue = settings.get("source");
+				if (sourceValue.isEmpty()) continue;
+				const auto sourceName = pathText(fs::u8path(std::string(sourceValue.getPtr(), sourceValue.getLength())).stem());
+				const auto suffix = stem.substr(stem.find_last_of('_'));
+				changes.push_back({stem, namedAsset("T_", sourceName + suffix, changes.size()), false});
+			}
+		for (const auto& change : changes)
+			if (fs::exists(assetPath(change.oldName)) && fs::exists(assetPath(change.newName)))
+			{ std::fprintf(stderr, "Cannot rename asset: destination exists: %s\n", change.newName.c_str()); return false; }
+		size_t count = 0;
+		for (const auto& change : changes)
+		{
+			const auto oldPath = assetPath(change.oldName), newPath = assetPath(change.newName);
+			if (!fs::exists(oldPath)) continue;
+			std::string description = fileText(oldPath);
+			if (change.mesh)
+			{
+				frost::DefaultAllocator allocator;
+				frost::Settings settings(&allocator, description.data(), uint32_t(description.size()));
+				const auto sourceValue = settings.get("source");
+				const fs::path oldSource = output / fs::u8path(std::string(sourceValue.getPtr(), sourceValue.getLength()));
+				const auto relativeSource = fs::weakly_canonical(oldSource).lexically_relative(fs::weakly_canonical(output));
+				if (!relativeSource.empty() && *relativeSource.begin() != ".." && oldSource.filename() == change.oldName + ".gltf" && fs::exists(oldSource))
+				{
+					const auto newSource = oldSource.parent_path() / (change.newName + ".gltf");
+					auto gltf = fileText(oldSource);
+					const auto oldBuffer = oldSource.parent_path() / (change.oldName + ".bin"), newBuffer = oldSource.parent_path() / (change.newName + ".bin");
+					if (fs::exists(newSource) || fs::exists(newBuffer)) { std::fprintf(stderr, "Mesh source rename collision.\n"); return false; }
+					if (fs::exists(oldBuffer)) fs::rename(oldBuffer, newBuffer);
+					replaceText(gltf, change.oldName + ".bin", change.newName + ".bin");
+					if (!save(newSource, gltf)) return false;
+					fs::remove(oldSource);
+					replaceText(description, change.oldName + ".gltf", change.newName + ".gltf");
+				}
+			}
+			if (!save(newPath, description)) return false;
+			fs::remove(oldPath);
+			++count;
+		}
+		std::printf("Renamed %zu asset descriptions; GUIDs and authored settings preserved.\n", count);
+		return true;
+	}
 	fs::path compiler(const char* name) const
 	{
 		std::string filename = std::string(FROST_TOOLS_PREFIX) + name;
@@ -238,7 +363,7 @@ struct Converter
 	}
 	void visit(cgltf_node* node)
 	{
-		if (node->name && std::find(excludes.begin(), excludes.end(), node->name) != excludes.end()) { return; }
+		if (!exclude.empty() && node->name && exclude == node->name) { return; }
 		nodeIndices[node] = nodes.size(); nodes.push_back(node);
 		for (size_t ii = 0; ii < node->children_count; ++ii) { visit(node->children[ii]); }
 	}
@@ -247,46 +372,19 @@ struct Converter
 		const cgltf_image* image = texture->image;
 		const auto key = std::make_pair(image, usage);
 		if (textures.count(key)) { return textures[key]; }
-		const auto override = image->uri ? textureOverrides.find(image->uri) : textureOverrides.end();
-		if (override != textureOverrides.end())
-		{
-			frost::DefaultAllocator allocator; frost::Settings settings(&allocator);
-			frost::FileReader reader; frost::Error error; frost::Guid guid;
-			if (!frost::open(&reader, pathText(override->second).c_str(), &error)) { return {}; }
-			settings.read(&reader, &error); frost::close(&reader);
-			if (!error.isOk() || !frost::fromString(&guid, settings.get("guid")) || !frost::isValid(guid))
-			{
-				std::fprintf(stderr, "Texture override %s requires a persistent GUID.\n", pathText(override->second).c_str()); return {};
-			}
-			char identity[37]; frost::toString(identity, sizeof(identity), guid);
-			const std::string stem = pathText(override->second.stem());
-			textures[key] = identity; textureGuids[stem] = identity;
-			usedTextureOverrides.insert(override->first);
-			if (textureOverrideJobs.insert(override->second).second)
-			{
-				Job compileTexture{ compiler("texturec"), { "--config", pathText(override->second), "-o", pathText(runtime / (stem + ".bin")) } };
-				if (maxTextureSize) { compileTexture.arguments.insert(compileTexture.arguments.end(), { "--max", std::to_string(maxTextureSize) }); }
-				textureJobs.push_back(compileTexture);
-			}
-			return identity;
-		}
 		const size_t index = cgltf_image_index(data, image);
-		const std::string name = "tex_" + std::to_string(index) + (usage == 0 ? "_color" : usage == 1 ? "_normal" : "_linear");
+		const std::string name = imageNames[index][usage];
 		const std::string guid = guidFor(assetPath(name));
 		fs::path imagePath;
 		if (image->uri && std::strncmp(image->uri, "data:", 5) != 0)
 		{
 			std::string uri = image->uri; uri.resize(cgltf_decode_uri(uri.data())); imagePath = input.parent_path() / fs::u8path(uri);
-			if (!fs::exists(imagePath) && fs::exists(input.parent_path() / imagePath.filename()))
-			{
-				imagePath = input.parent_path() / imagePath.filename(); ++relocatedImages;
-			}
 		}
 		else
 		{
 			const bool jpeg = (image->mime_type && std::strstr(image->mime_type, "jpeg"))
 				|| (image->uri && std::strncmp(image->uri, "data:image/jpeg", 15) == 0);
-			imagePath = output / ("image_" + std::to_string(index) + (jpeg ? ".jpg" : ".png"));
+			imagePath = output / "source" / ("image_" + std::to_string(index) + (jpeg ? ".jpg" : ".png"));
 			if (image->buffer_view)
 			{
 				if (!save(imagePath, cgltf_buffer_view_data(image->buffer_view), image->buffer_view->size)) { return {}; }
@@ -333,58 +431,8 @@ struct Converter
 	bool material(const cgltf_material* source, const cgltf_mesh& mesh, const std::string& geometry)
 	{
 		if (materials.count(source)) { return true; }
-		auto override = source && source->name ? materialOverrides.find(source->name) : materialOverrides.end();
-		if (override == materialOverrides.end() && source && source->name)
-		{
-			for (auto candidate = materialOverrides.begin(); candidate != materialOverrides.end(); ++candidate)
-			{
-				const std::string& pattern = candidate->first;
-				if (pattern.ends_with('*') && std::string(source->name).starts_with(pattern.substr(0, pattern.size() - 1)))
-				{
-					override = candidate; break;
-				}
-			}
-		}
-		if (override != materialOverrides.end())
-		{
-			frost::DefaultAllocator allocator; frost::Settings settings(&allocator);
-			frost::FileReader reader; frost::Error error; frost::Guid guid;
-			if (!frost::open(&reader, pathText(override->second).c_str(), &error)) { return false; }
-			settings.read(&reader, &error); frost::close(&reader);
-			if (!error.isOk() || !frost::fromString(&guid, settings.get("guid")) || !frost::isValid(guid))
-			{
-				std::fprintf(stderr, "Material override %s requires a persistent GUID.\n", pathText(override->second).c_str()); return false;
-			}
-			usedOverrides.insert(override->first);
-			bool fallbackOnly = false;
-			const auto fallback = settings.get("fallbackOnly");
-			if (!fallback.isEmpty() && !frost::fromString(&fallbackOnly, fallback)) { return false; }
-			if (!fallbackOnly || !source->pbr_metallic_roughness.base_color_texture.texture)
-			{
-				Mapping selected;
-				const auto scale = settings.get("uvScale");
-				if (!scale.isEmpty())
-				{
-					std::istringstream values(std::string(scale.getPtr(), scale.getLength()));
-					if (!(values >> selected.scale[0] >> selected.scale[1]) || !(values >> std::ws).eof()
-						|| !std::isfinite(selected.scale[0]) || !std::isfinite(selected.scale[1]))
-					{
-						std::fprintf(stderr, "Material override uvScale requires two finite values.\n"); return false;
-					}
-				}
-				char identity[37]; frost::toString(identity, sizeof(identity), guid);
-				materials[source] = identity; mappings[source] = selected;
-				usedOverrides.insert(override->first);
-				if (overrideJobs.insert(override->second).second)
-				{
-					materialJobs.push_back({ compiler("materialc"), { "-f", pathText(override->second), "-o",
-						pathText(runtime / (pathText(override->second.stem()) + ".bin")) } });
-				}
-				return true;
-			}
-		}
 		const size_t index = source ? cgltf_material_index(data, source) : data->materials_count;
-		const std::string name = "mat_" + std::to_string(index);
+		const std::string name = materialNames[index];
 		const std::string guid = guidFor(assetPath(name));
 		std::vector<std::string> dependencies;
 		std::ostringstream text; text << std::setprecision(9) << "guid = " << guid << '\n';
@@ -500,7 +548,7 @@ struct Converter
 	bool mesh(const cgltf_mesh* source)
 	{
 		if (meshes.count(source)) { return true; }
-		const std::string name = "mesh_" + std::to_string(cgltf_mesh_index(data, source));
+		const std::string name = meshNames[cgltf_mesh_index(data, source)];
 		const std::string guid = guidFor(assetPath(name));
 		std::string geometry;
 		if (shareMaterialBakes) { geometry = geometryKey(*source); }
@@ -525,7 +573,7 @@ struct Converter
 			}
 			a << '}'; accessors.push_back(a.str()); return accessor;
 		};
-		std::ostringstream asset; asset << "guid = " << guid << "\nsource = " << name << ".gltf\ncoordinateSystem = lh-up+y\nscale = 1\nflipV = false\npackNormal = 1\ntangent = true\ncompress = true\nlod = true\n[materials]\n";
+		std::ostringstream asset; asset << "guid = " << guid << "\nsource = source/" << name << ".gltf\ncoordinateSystem = lh-up+y\nscale = 1\nflipV = false\npackNormal = 1\ntangent = true\ncompress = true\nlod = true\n[materials]\n";
 		for (size_t ii = 0; ii < source->primitives_count; ++ii)
 		{
 			const auto& primitive = source->primitives[ii];
@@ -591,7 +639,7 @@ struct Converter
 		meshes[source] = guid;
 		sharedMeshes[key] = guid;
 		meshDefaults[guid] = slots;
-		if (!save(output / (name + ".gltf"), gltf.str()) || !save(output / (name + ".bin"), bytes.data(), bytes.size())
+		if (!save(output / "source" / (name + ".gltf"), gltf.str()) || !save(output / "source" / (name + ".bin"), bytes.data(), bytes.size())
 			|| !save(assetPath(name), asset.str())) { return false; }
 		Job compileMesh = job("meshc", name); compileMesh.arguments.insert(compileMesh.arguments.end(), { "--obb", "1" });
 		meshJobs.push_back(compileMesh); return true;
@@ -624,12 +672,15 @@ struct Converter
 	bool convert()
 	{
 		cgltf_options options{};
-		if (cgltf_parse_file(&options, pathText(input).c_str(), &data) != cgltf_result_success
-			|| cgltf_load_buffers(&options, data, pathText(input).c_str()) != cgltf_result_success
-			|| cgltf_validate(data) != cgltf_result_success) { return false; }
+		if (cgltf_parse_file(&options, pathText(input).c_str(), &data) != cgltf_result_success) return false;
+		if (!renameOnly && (cgltf_load_buffers(&options, data, pathText(input).c_str()) != cgltf_result_success
+			|| cgltf_validate(data) != cgltf_result_success)) return false;
+		prepareNames();
+		if (!renameDescriptions()) return false;
+		if (renameOnly) return true;
 		cgltf_scene* scene = data->scene ? data->scene : data->scenes_count ? &data->scenes[0] : NULL;
 		if (!scene) { return false; }
-		fs::create_directories(output); fs::create_directories(runtime);
+		fs::create_directories(output / "source"); fs::create_directories(runtime);
 		for (size_t ii = 0; ii < scene->nodes_count; ++ii) { visit(scene->nodes[ii]); }
 		std::set<std::string> names;
 		for (size_t ii = 0; ii < nodes.size(); ++ii)
@@ -658,7 +709,7 @@ struct Converter
 			if (node->mesh)
 			{
 				const std::string& handle = meshes[node->mesh];
-				text << '[' << prefix << "/Mesh]\nhandle = " << handle << '\n';
+				text << '[' << prefix << "/Mesh]\nhandle = " << handle << "\nisStatic = true\n";
 				const auto& slots = meshMaterials[node->mesh];
 				if (slots != meshDefaults[handle])
 				{
@@ -669,14 +720,6 @@ struct Converter
 			}
 		}
 		if (!save(assetPath(name), text.str())) { return false; }
-		for (const auto& override : materialOverrides)
-		{
-			if (!usedOverrides.count(override.first)) { std::fprintf(stderr, "Material override not found in export: %s.\n", override.first.c_str()); return false; }
-		}
-		for (const auto& override : textureOverrides)
-		{
-			if (!usedTextureOverrides.count(override.first)) { std::fprintf(stderr, "Texture override not found in export: %s.\n", override.first.c_str()); return false; }
-		}
 		textureJobs.erase(std::remove_if(textureJobs.begin(), textureJobs.end(), [&](const Job& job)
 		{
 			return !usedTextures.count(textureGuids[fs::u8path(job.arguments[1]).stem().string()]);
@@ -684,13 +727,11 @@ struct Converter
 		for (const Job& job : textureJobs)
 		{
 			const std::string stem = fs::u8path(job.arguments[1]).stem().string();
-			const auto description = textureDescriptions.find(stem);
-			if (description != textureDescriptions.end() && !save(assetPath(stem), description->second)) { return false; }
+			if (!save(assetPath(stem), textureDescriptions[stem])) { return false; }
 		}
 		std::printf("unrealc: %zu entities, %zu shared meshes, %zu materials, %zu textures (%zu mesh records).\n",
 			nodes.size(), meshJobs.size(), materialJobs.size(), textureJobs.size(), meshes.size());
 		if (sharedBakeCount) { std::printf("Shared material bakes: %u repeated geometry/material pairs use their first bake.\n", sharedBakeCount); }
-		if (relocatedImages) { std::printf("Resolved %u moved images by filename beside the glTF.\n", relocatedImages); }
 		if (blended || approximated) { std::printf("Material approximations: %u BLEND -> MASK; %u use core PBR instead of specular/IOR/layer extensions.\n", blended, approximated); }
 		if (!compile) { return true; }
 		return runJobs(textureJobs, workers) && runJobs(materialJobs, workers) && runJobs(meshJobs, workers) && run(job("scenec", name));
@@ -706,10 +747,9 @@ int main(int argc, const char* argv[])
 		{ 0, "tools", 1, "<directory>", "Compiler directory (default: beside unrealc)." },
 		{ 'j', "jobs", 1, "<count>", "Parallel compiler processes (default: 4)." },
 		{ 0, "max-texture-size", 1, "<pixels>", "Optional texture size limit." },
-		{ 0, "exclude", 1, "<node>", "Exclude a named node and its subtree (repeatable)." },
-		{ 0, "material-override", 1, "<name>=<asset>", "Use an authored Frostfall material (repeatable)." },
-		{ 0, "texture-override", 1, "<uri>=<asset>", "Use an authored Frostfall texture (repeatable)." },
+		{ 0, "exclude", 1, "<node>", "Exclude a named node and its subtree." },
 		{ 0, "no-compile", 0, NULL, "Generate editable source assets only." },
+		{ 0, "rename-only", 0, NULL, "Rename existing numbered exports from glTF names, preserving GUIDs and settings." },
 		{ 0, "share-material-bakes", 0, NULL, "Use one Unreal material bake per repeated geometry and material family." },
 		{ 'h', "help", 0, NULL, "Display help." },
 	};
@@ -717,35 +757,17 @@ int main(int argc, const char* argv[])
 	const char* input = command.findOption('f'), *output = command.findOption('o');
 	if (!input || !output || command.hasArg('h', "help") || command.findUnknownOption())
 	{
-		std::puts("Usage: unrealc -f level.gltf -o generated [--runtime runtime] [--tools directory] [-j 4] [--exclude node] [--material-override name=asset] [--texture-override uri=asset] [--max-texture-size pixels] [--share-material-bakes] [--no-compile]"); return 1;
+		std::puts("Usage: unrealc -f level.gltf -o generated [--runtime runtime] [--tools directory] [-j 4] [--exclude node] [--max-texture-size pixels] [--share-material-bakes] [--no-compile]"); return 1;
 	}
 	Converter converter; converter.input = fs::absolute(fs::u8path(input)); converter.output = fs::absolute(fs::u8path(output));
-	const auto relative = converter.output.lexically_normal().lexically_relative(converter.input.parent_path().lexically_normal());
-	if (!relative.empty() && *relative.begin() != "..") { std::fprintf(stderr, "Output must be outside the Unreal export directory.\n"); return 1; }
-	const char* runtime = command.findOption("runtime"), *tools = command.findOption("tools"), *jobs = command.findOption('j', "jobs"), *max = command.findOption("max-texture-size");
+	const char* runtime = command.findOption("runtime"), *tools = command.findOption("tools"), *jobs = command.findOption('j', "jobs"), *max = command.findOption("max-texture-size"), *exclude = command.findOption("exclude");
 	converter.runtime = runtime ? fs::absolute(fs::u8path(runtime)) : converter.output / "runtime";
-	const auto runtimeRelative = converter.runtime.lexically_normal().lexically_relative(converter.input.parent_path().lexically_normal());
-	if (!runtimeRelative.empty() && *runtimeRelative.begin() != "..") { std::fprintf(stderr, "Runtime output must be outside the Unreal export directory.\n"); return 1; }
 	converter.tools = tools ? fs::absolute(fs::u8path(tools)) : fs::u8path(pathText(fs::path(frost::FilePath(frost::Dir::Executable).getCPtr()).parent_path()));
 	if (jobs && (!frost::fromString(&converter.workers, jobs) || converter.workers == 0)) { return 1; }
 	if (max && !frost::fromString(&converter.maxTextureSize, max)) { return 1; }
-	for (int32_t ii = 0; const char* exclude = command.findOption(ii, 0, "exclude"); ++ii) { converter.excludes.emplace_back(exclude); }
-	const char* overrideOptions[] = { "material-override", "texture-override" };
-	for (uint32_t type = 0; type < 2; ++type)
-	{
-		for (int32_t ii = 0; const char* value = command.findOption(ii, 0, overrideOptions[type]); ++ii)
-		{
-			const std::string entry = value; const size_t separator = entry.find('=');
-			if (separator == std::string::npos || separator == 0 || separator + 1 == entry.size())
-			{
-				std::fprintf(stderr, "Asset override requires <name>=<asset>.\n"); return 1;
-			}
-			auto& overrides = type == 0 ? converter.materialOverrides : converter.textureOverrides;
-			overrides[entry.substr(0, separator)] = fs::absolute(fs::u8path(entry.substr(separator + 1)));
-		}
-	}
-	converter.compile = !command.hasArg("no-compile");
+	if (exclude) { converter.exclude = exclude; } converter.compile = !command.hasArg("no-compile");
 	converter.shareMaterialBakes = command.hasArg("share-material-bakes");
+	converter.renameOnly = command.hasArg("rename-only");
 	const bool success = converter.convert();
 	if (!success) { std::fprintf(stderr, "Unable to convert %s.\n", input); }
 	return success ? 0 : 1;

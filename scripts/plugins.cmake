@@ -1,4 +1,7 @@
 add_subdirectory(${FROST_DIR}/plugins/device)
 add_subdirectory(${FROST_DIR}/plugins/graphics)
 add_subdirectory(${FROST_DIR}/plugins/scene)
-add_subdirectory(${FROST_DIR}/plugins/devmenu)
+
+if(WIN32 AND FROST_EDITOR)
+	add_subdirectory(${FROST_DIR}/plugins/editor)
+endif()
