@@ -12,6 +12,7 @@
 #include <bgfx/bgfx.h>
 
 #include <frost/handlealloc.h>
+#include "mesh_bvh.h"
 
 
 namespace frost
@@ -23,6 +24,9 @@ namespace frost
 		uint32_t refCount = 0;
 		bool srgb = false;
 		uint8_t minAlpha = 0; // Conservative lower bound across all mip levels.
+		uint32_t width = 0, height = 0, rayOffset = UINT32_MAX;
+		std::vector<uint32_t>
+			alpha; // Four base-level alpha texels per word, shared by CPU/compute rays.
 	};
 
 	struct TextureContext
@@ -176,7 +180,9 @@ namespace frost
 				&& 0 == memCmp(&desc.emissive, &_desc.emissive, sizeof(desc.emissive))
 				&& desc.emissiveStrength == _desc.emissiveStrength && desc.metallic == _desc.metallic
 				&& desc.roughness == _desc.roughness && desc.normalScale == _desc.normalScale && desc.occlusionStrength == _desc.occlusionStrength)
-			{ material.batch = other.batch; }
+			{
+				material.batch = other.batch;
+			}
 		}
 		for (TextureHandle texture : _desc.textures)
 		{
@@ -240,6 +246,8 @@ namespace frost
 	struct MeshGeometry
 	{
 		MeshGeometry* next = NULL;
+		MeshBvh rays;
+		uint32_t rayOffset = 0;
 		Aabb bounds;
 		char** materialNames = NULL; // Shared immutable slot metadata.
 		MeshLod* lods = NULL;
@@ -264,6 +272,7 @@ namespace frost
 	{
 		Guid       guid;
 		MeshGeometry* geometry = NULL;
+		uint32_t rayOffset = 0, revision = 0;
 		MeshLod* lods = NULL; // Highest detail first; all levels share material slots.
 		MeshMaterialBinding* materials = NULL;
 		char** materialNames = NULL; // Alias of geometry metadata; owned locally only during loading.
@@ -278,7 +287,8 @@ namespace frost
 		HandleAlloc* handles;
 		MeshRef*     refs;
 		MeshGeometry* geometries[256];
-		uint32_t numGeometries;
+		uint32_t numGeometries, revision;
+		uint64_t bvhBytes;
 	};
 
 	static MeshContext* s_meshContext = NULL;
@@ -332,9 +342,11 @@ namespace frost
 		while (*entry != _geometry) { entry = &(*entry)->next; }
 		*entry = _geometry->next;
 		--s_meshContext->numGeometries;
+		s_meshContext->bvhBytes -= meshBvhBytes(_geometry->rays);
 		destroyMeshLods(_geometry->lods, _geometry->numLods);
 		for (uint16_t ii = 0; ii < _geometry->numMaterials; ++ii) { free(s_meshContext->allocator, _geometry->materialNames[ii]); }
 		free(s_meshContext->allocator, _geometry->materialNames);
+		_geometry->~MeshGeometry();
 		free(s_meshContext->allocator, _geometry);
 	}
 
@@ -364,11 +376,15 @@ namespace frost
 		const MeshRef* source = getMeshRef(_source);
 		if (!_err->isOk()) { return {}; }
 		if (NULL == source || _numMaterials > source->numMaterials || (_numMaterials != 0 && NULL == _materials))
-		{ FROST_ERROR_SET(_err, kErrorMeshCreate, "Mesh variant requires a live source and valid material slots."); return {}; }
+		{
+			FROST_ERROR_SET(_err, kErrorMeshCreate, "Mesh variant requires a live source and valid material slots."); return {};
+		}
 		for (uint16_t ii = 0; ii < _numMaterials; ++ii)
 		{
 			if (isValid(_materials[ii]) && NULL == getMaterialRef(_materials[ii]))
-			{ FROST_ERROR_SET(_err, kErrorMeshCreate, "Mesh variant material is not live."); return {}; }
+			{
+				FROST_ERROR_SET(_err, kErrorMeshCreate, "Mesh variant material is not live."); return {};
+			}
 		}
 		MeshHandle handle{ s_meshContext->handles->alloc() };
 		if (!isValid(handle)) { FROST_ERROR_SET(_err, kErrorMeshCreate, "Mesh capacity exhausted."); return {}; }
@@ -383,7 +399,10 @@ namespace frost
 			mesh.materials[ii] = ii < _numMaterials && isValid(_materials[ii]) ? meshMaterialBinding(_materials[ii]) : source->materials[ii];
 			if (isValid(mesh.materials[ii].handle)) { addRef(mesh.materials[ii].handle); }
 		}
-		mesh.refCount = 1; s_meshContext->refs[handle.idx] = mesh; return handle;
+		mesh.refCount = 1;
+		mesh.revision = ++s_meshContext->revision;
+		s_meshContext->refs[handle.idx] = mesh;
+		return handle;
 	}
 
 	uint16_t getMeshMaterialCount(MeshHandle _handle)
@@ -420,6 +439,7 @@ namespace frost
 		if (0 == --mesh->refCount)
 		{
 			destroyMesh(*mesh);
+			++s_meshContext->revision;
 			s_meshContext->handles->free(_handle.idx);
 		}
 	}
@@ -464,6 +484,10 @@ namespace frost
 			bgfx::destroy(s_textureContext->white);
 			bgfx::destroy(s_textureContext->normal);
 			AllocatorI* allocator = s_textureContext->allocator;
+			for (uint16_t ii = 0; ii < s_textureContext->handles->getMaxHandles(); ++ii)
+			{
+				s_textureContext->refs[ii].~TextureRef();
+			}
 			destroyHandleAlloc(allocator, s_textureContext->handles);
 			free(allocator, s_textureContext->refs);
 			free(allocator, s_textureContext);
@@ -558,6 +582,8 @@ namespace frost
 			context->refs = refs;
 			memSet(context->geometries, 0, sizeof(context->geometries));
 			context->numGeometries = 0;
+			context->revision = 0;
+			context->bvhBytes = 0;
 
 			for (uint16_t ii = 0; ii < _graphics->maxMeshes; ++ii)
 			{

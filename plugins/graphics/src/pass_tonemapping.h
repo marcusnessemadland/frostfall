@@ -37,7 +37,9 @@ namespace frost
 		}
 
 		static void update(ResT<RenderFrame> _frame, ResT<GraphicsDesc> _graphics,
-			ResT<SceneTargets> _targets, ResT<MeshDrawResource> _draws, ResT<ToneMapResource> _output)
+			ResT<SceneTargets> _targets, ResT<MeshDrawResource> _draws,
+			ResT<ToneMapResource> _output, ResT<GraphicsSettings> _settings,
+			ResT<RaySceneResource> _rays)
 		{
 			FROST_PROFILER_SCOPE("ToneMapSystem::update", 0xff66aadd);
 
@@ -52,13 +54,13 @@ namespace frost
 			bgfx::setViewClear(kRenderPassToneMap, BGFX_CLEAR_NONE);
 			bgfx::setViewTransform(kRenderPassToneMap, NULL, NULL);
 
-			const float parameters[] =
-			{
-				_frame->exposure, _graphics->preventBanding ? 1.0f : 0.0f, 0.0f, 0.0f
-			};
+			const bool debug = _settings->rayDebug && _rays->ready && bgfx::isValid(_rays->output);
+			const float parameters[] = { debug ? 1.0f : _frame->exposure,
+				_graphics->preventBanding ? 1.0f : 0.0f, 0.0f, 0.0f };
 			bgfx::setUniform(_output->u_outputParameters, parameters);
 
-			bgfx::setTexture(0, _output->s_scene, _targets->color);
+			bgfx::setTexture(0, _output->s_scene,
+				debug ? _rays->output : _targets->color);
 
 			fullscreenTriangle(*_draws);
 

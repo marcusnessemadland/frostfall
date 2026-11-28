@@ -7,6 +7,7 @@
 
 #include "assets.h"
 #include <bimg/bimg.h>
+#include <bx/allocator.h>
 #include <bx/error.h>
 #include <frost/readerwriter.h>
 #include <frost/hash.h>
@@ -80,8 +81,29 @@ namespace frost
 			FROST_ERROR_SET(_err, kErrorTextureCreate, "Unable to create the texture.");
 			return TextureHandle{};
 		}
+		texture.width = image.m_width;
+		texture.height = image.m_height;
+		if (minAlpha < 255)
+		{
+			bimg::ImageMip mip;
+			bimg::imageGetRawData(image, 0, 0, data, size, mip);
+			std::vector<uint8_t> rgba(size_t(mip.m_width) * mip.m_height * 4);
+			bx::DefaultAllocator allocator;
+			bimg::imageDecodeToRgba8(&allocator, rgba.data(), mip.m_data, mip.m_width, mip.m_height,
+				mip.m_width * 4, mip.m_format);
+			texture.alpha.resize((size_t(image.m_width) * image.m_height + 3) / 4, 0);
+			for (uint32_t y = 0; y < image.m_height; ++y)
+			{
+				for (uint32_t x = 0; x < image.m_width; ++x)
+				{
+					const uint32_t index = y * image.m_width + x;
+					texture.alpha[index / 4] |=
+						uint32_t(rgba[(size_t(y) * mip.m_width + x) * 4 + 3]) << ((index % 4) * 8);
+				}
+			}
+		}
 		texture.refCount = 1;
-		s_textureContext->refs[handle.idx] = texture;
+		s_textureContext->refs[handle.idx] = std::move(texture);
 		return handle;
 	}
 
@@ -235,7 +257,9 @@ namespace frost
 		}
 		_bounds = { { values[0], values[1], values[2] }, { values[3], values[4], values[5] } };
 		if (values[0] > values[3] || values[1] > values[4] || values[2] > values[5])
-		{ FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh bounds are invalid."); return false; }
+		{
+			FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh bounds are invalid."); return false;
+		}
 		return _err->isOk();
 	}
 
@@ -584,6 +608,80 @@ namespace frost
 		return true;
 	}
 
+	static bool readMeshBvh(MemoryReader& _reader, MeshBvh& _mesh, Error* _err)
+	{
+		uint32_t nodes = 0, primitives = 0;
+		readHE(&_reader, nodes, true, _err);
+		readHE(&_reader, primitives, true, _err);
+		if (!_err->isOk() || primitives != _mesh.triangles.size() || 0 == nodes ||
+			nodes > uint64_t(primitives) * 2 ||
+			uint64_t(nodes) * 32 + uint64_t(primitives) * 4 != _reader.remaining())
+		{
+			FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh BVH counts are invalid.");
+			return false;
+		}
+		_mesh.tree.nodes.resize(nodes);
+		_mesh.tree.masks.resize(nodes, UINT32_MAX);
+		for (BvhNode& node : _mesh.tree.nodes)
+		{
+			if (!readMeshBounds(_reader, node.bounds, _err)) { return false; }
+			readHE(&_reader, node.first, true, _err);
+			readHE(&_reader, node.count, true, _err);
+		}
+		std::vector<uint8_t> used(primitives, 0), ranges(primitives, 0), parents(nodes, 0),
+			depths(nodes, 0);
+		for (uint32_t ii = 0; ii < primitives; ++ii)
+		{
+			uint32_t id = 0;
+			readHE(&_reader, id, true, _err);
+			if (id >= primitives || used[id]++)
+			{
+				FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh BVH primitive is invalid.");
+				return false;
+			}
+			_mesh.tree.primitives[ii] = { triangleBounds(_mesh, id), id };
+		}
+		const auto contains = [](const Aabb& _outer, const Aabb& _inner)
+		{
+			return _outer.min.x <= _inner.min.x && _outer.min.y <= _inner.min.y &&
+				_outer.min.z <= _inner.min.z && _outer.max.x >= _inner.max.x &&
+				_outer.max.y >= _inner.max.y && _outer.max.z >= _inner.max.z;
+		};
+		bool valid = true;
+		for (uint32_t ii = 0; ii < nodes && valid; ++ii)
+		{
+			const BvhNode& node = _mesh.tree.nodes[ii];
+			valid &= 0 == ii || parents[ii] == 1;
+			if (0 == node.count)
+			{
+				valid &= node.first > ii && uint64_t(node.first) + 1 < nodes && depths[ii] < 48;
+				if (!valid) { break; }
+				for (uint32_t child = node.first; child < node.first + 2; ++child)
+				{
+					valid &= 0 == parents[child]++ &&
+						contains(node.bounds, _mesh.tree.nodes[child].bounds);
+					depths[child] = depths[ii] + 1;
+				}
+			}
+			else {
+				valid &= uint64_t(node.first) + node.count <= primitives;
+				if (!valid) { break; }
+				for (uint32_t jj = node.first; jj < node.first + node.count; ++jj)
+				{
+					valid &= 0 == ranges[jj]++ &&
+						contains(node.bounds, _mesh.tree.primitives[jj].bounds);
+				}
+			}
+		}
+		for (uint8_t range : ranges) { valid &= range == 1; }
+		if (!valid || !_err->isOk())
+		{
+			FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh BVH topology or bounds are invalid.");
+			return false;
+		}
+		return true;
+	}
+
 	static MeshHandle meshCreate(const Memory* _mem, const MaterialHandle* _materials, uint16_t _numMaterials, Error* _err)
 	{
 		MeshHandle handle;
@@ -603,8 +701,9 @@ namespace frost
 		{
 			return handle;
 		}
-		if (kAssetTypeMesh != header.type || kMeshVersion != header.payloadVersion
-			|| header.dependencyCount != _numMaterials || (0 != _numMaterials && NULL == _materials))
+		if (kAssetTypeMesh != header.type ||
+			(4 != header.payloadVersion && kMeshVersion != header.payloadVersion) ||
+			header.dependencyCount != _numMaterials || (0 != _numMaterials && NULL == _materials))
 		{
 			FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh asset type, version, or dependencies are unsupported.");
 			return handle;
@@ -613,6 +712,7 @@ namespace frost
 		MemoryReader reader((const uint8_t*)_mem->data + header.payloadOffset, header.payloadSize);
 
 		MeshRef mesh;
+		MeshBvh rays;
 		mesh.guid = header.guid;
 
 		readHE(&reader, mesh.numLods, true, _err);
@@ -743,6 +843,21 @@ namespace frost
 
 		}
 
+		if (_err->isOk() && NULL == mesh.geometry)
+		{
+			const MeshLod& lod = mesh.lods[0];
+			for (uint32_t ii = 0; ii < lod.numSections; ++ii)
+			{
+				const MeshSection& section = lod.sections[ii];
+				appendMeshBvh(rays, section.vertices->data, section.numVertices, section.layout,
+					section.indices->data, section.numIndices,
+					uint8_t(section.indices->size / section.numIndices), ii);
+			}
+			if (header.payloadVersion == 4) { buildBvh(rays.tree); }
+			else {
+				readMeshBvh(reader, rays, _err);
+			}
+		}
 		if (_err->isOk() && 0 != reader.remaining() )
 		{
 			FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh payload contains trailing data.");
@@ -767,6 +882,7 @@ namespace frost
 		{
 			MeshGeometry* geometry = (MeshGeometry*)alloc(s_meshContext->allocator, sizeof(MeshGeometry));
 			FROST_PLACEMENT_NEW(geometry, MeshGeometry)();
+			geometry->rays = std::move(rays);
 			geometry->materialNames = mesh.materialNames;
 			uploadMeshLods(mesh.lods, mesh.numLods);
 			geometry->lods = mesh.lods;
@@ -780,6 +896,7 @@ namespace frost
 				}
 			}
 			++s_meshContext->numGeometries;
+			s_meshContext->bvhBytes += meshBvhBytes(geometry->rays);
 			memCopy(geometry->hash, geometryHash, sizeof(geometryHash));
 			geometry->refCount = 1;
 			geometry->numLods = mesh.numLods;
@@ -789,6 +906,7 @@ namespace frost
 			mesh.geometry = geometry;
 		}
 		mesh.refCount = 1;
+		mesh.revision = ++s_meshContext->revision;
 		s_meshContext->refs[handle.idx] = mesh;
 		return handle;
 	}

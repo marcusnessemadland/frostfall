@@ -19,7 +19,7 @@ namespace frost
 	FROST_ERROR_RESULT(kErrorMeshCreate, FROST_MAKEFOURCC('m', 's', 'h', 'c') );
 	FROST_ERROR_RESULT(kErrorMeshFormat, FROST_MAKEFOURCC('m', 's', 'h', 'f') );
 	constexpr uint32_t kAssetTypeMesh = FROST_MAKEFOURCC('M', 'E', 'S', 'H');
-	constexpr uint32_t kMeshVersion   = 4;
+	constexpr uint32_t kMeshVersion = 5;
 
 	FROST_HANDLE(TextureHandle);
 	FROST_ERROR_RESULT(kErrorTextureCreate, FROST_MAKEFOURCC('t', 'x', 'c', 'r') );
@@ -163,7 +163,8 @@ namespace frost
 	{
 		MeshHandle handle;
 		bool castShadows = true;
-		bool isStatic = true; //!< Transform, geometry and alpha coverage remain fixed until static data is invalidated.
+		bool isStatic =
+			true; //!< Cache bounds and local shadows; authored edits invalidate them automatically.
 
 		FROST_REFLECT(MeshComponent, handle, castShadows, isStatic);
 	};
@@ -253,7 +254,8 @@ namespace frost
 		float depthBias = 0.002f; //!< World units.
 		float normalBias = 0.01f;
 		float nearPlane = 0.01f; //!< Shadow clipping in world units, independent of emitter size.
-		uint32_t revision = 0; //!< Increment after changing static casters or shadow projections to rebuild static geometry and shadow caches.
+		uint32_t revision =
+			0; //!< Increment to force rebuilding static geometry and local-shadow caches.
 	};
 
 	/// Cascaded directional shadows.
@@ -263,7 +265,8 @@ namespace frost
 		uint16_t resolution = 1024;
 		float distance = 150.0f;
 		float splitLambda = 0.7f;
-		float casterDistance = 200.0f;
+		float casterDistance = 0.0f; //!< Zero includes the scene caster extent; positive values
+									 //!< explicitly limit upstream reach.
 		float depthBias = 0.002f;
 		float normalBias = 1.0f;
 		float blend = 0.1f;
@@ -319,6 +322,8 @@ namespace frost
 		uint32_t culled = 0;
 		uint32_t masked = 0;
 		uint64_t triangles = 0;
+		uint32_t nodesTested = 0, meshesTested = 0, candidates = 0;
+		uint32_t views[6] = {};
 	};
 
 	struct GraphicsStatsResource
@@ -332,7 +337,34 @@ namespace frost
 		uint32_t meshes = 0;
 		uint32_t visibleMeshes = 0;
 		uint32_t sharedGeometries = 0;
+		uint32_t bvhNodes = 0, bvhBuilds = 0, bvhRefits = 0;
+		uint64_t bvhBytes = 0;
+		double spatialUpdateMs = 0, bvhBuildMs = 0, bvhRefitMs = 0;
+		uint64_t meshBvhBytes = 0;
+		uint64_t raySceneBytes = 0, rayUploadBytes = 0;
 	};
+
+	/// A ray is origin + direction * distance. Direction need not be normalized.
+	struct GraphicsRay
+	{
+		Vec3 origin = { 0, 0, 0 }, direction = { 0, 0, 1 };
+		float tMin = 0.001f, tMax = kFloatLargest;
+		uint32_t mask = 1; //!< Bit 0: geometry, bit 1: shadow casters.
+		bool anyHit = false, cullBackFaces = true;
+	};
+	struct GraphicsHit
+	{
+		Entity entity;
+		MaterialHandle material;
+		uint32_t triangle = UINT32_MAX, section = 0;
+		float distance = kFloatLargest, u = 0, v = 0;
+		Vec3 normal = { 0, 0, 0 };
+		float texcoord[2] = {};
+	};
+
+	/// Query the most recently prepared graphics scene, including off-camera instances.
+	/// Masked materials use base-level alpha with their authored wrap/filter settings.
+	bool raycast(const World& _world, const GraphicsRay& _ray, GraphicsHit& _hit);
 
 	///
 	MeshHandle createMesh(const Memory* _mem, const MaterialHandle* _materials, uint16_t _numMaterials, Error* _err = ErrorIgnore{});

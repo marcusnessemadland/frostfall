@@ -17,6 +17,8 @@
 #include <vector>
 
 #include "assets.h"
+#include "bvh.h"
+#include <frost/timer.h>
 
 namespace frost
 {
@@ -67,6 +69,8 @@ namespace frost
 #include "fs_local_shadow.bin.h"
 #include "fs_local_shadow_masked.bin.h"
 #include "cs_local_shadow_copy.bin.h"
+#include "cs_ray_query.bin.h"
+#include "cs_ray_debug.bin.h"
 #include "fs_local_light.bin.h"
 
 #include <bgfx/embedded_shader.h>
@@ -83,35 +87,24 @@ namespace frost
 	constexpr bgfx::ViewId kRenderPassLocalLight = kRenderPassLight + 1;
 	constexpr bgfx::ViewId kRenderPassSkyAtmosphere = kRenderPassLocalLight + 1;
 	constexpr bgfx::ViewId kRenderPassSkyCapture = kRenderPassSkyAtmosphere + 1;
-	constexpr bgfx::ViewId kRenderPassToneMap = kRenderPassSkyCapture + 1;
+	constexpr bgfx::ViewId kRenderPassRay = kRenderPassSkyCapture + 1;
+	constexpr bgfx::ViewId kRenderPassToneMap = kRenderPassRay + 1;
 
-	static const bgfx::EmbeddedShader s_embeddedShaders[] =
-	{
-		BGFX_EMBEDDED_SHADER(vs_deferred_geom),
-		BGFX_EMBEDDED_SHADER(vs_deferred_geom_instanced),
-		BGFX_EMBEDDED_SHADER(fs_deferred_geom),
-		BGFX_EMBEDDED_SHADER(vs_deferred_light),
-		BGFX_EMBEDDED_SHADER(fs_deferred_light),
-		BGFX_EMBEDDED_SHADER(vs_sky),
-		BGFX_EMBEDDED_SHADER(cs_sky_capture),
-		BGFX_EMBEDDED_SHADER(cs_atmosphere_transmittance),
+	static const bgfx::EmbeddedShader s_embeddedShaders[] = {
+		BGFX_EMBEDDED_SHADER(vs_deferred_geom), BGFX_EMBEDDED_SHADER(vs_deferred_geom_instanced),
+		BGFX_EMBEDDED_SHADER(fs_deferred_geom), BGFX_EMBEDDED_SHADER(vs_deferred_light),
+		BGFX_EMBEDDED_SHADER(fs_deferred_light), BGFX_EMBEDDED_SHADER(vs_sky),
+		BGFX_EMBEDDED_SHADER(cs_sky_capture), BGFX_EMBEDDED_SHADER(cs_atmosphere_transmittance),
 		BGFX_EMBEDDED_SHADER(cs_atmosphere_multiple_scattering),
-		BGFX_EMBEDDED_SHADER(cs_atmosphere_sky_view),
-		BGFX_EMBEDDED_SHADER(fs_sky_atmosphere),
-		BGFX_EMBEDDED_SHADER(fs_emissive),
-		BGFX_EMBEDDED_SHADER(vs_deferred_combine),
-		BGFX_EMBEDDED_SHADER(fs_deferred_combine),
-		BGFX_EMBEDDED_SHADER(vs_shadow),
-		BGFX_EMBEDDED_SHADER(vs_shadow_instanced),
-		BGFX_EMBEDDED_SHADER(fs_shadow),
-		BGFX_EMBEDDED_SHADER(fs_shadow_masked),
-		BGFX_EMBEDDED_SHADER(vs_local_shadow),
-		BGFX_EMBEDDED_SHADER(vs_local_shadow_instanced),
-		BGFX_EMBEDDED_SHADER(fs_local_shadow),
-		BGFX_EMBEDDED_SHADER(fs_local_shadow_masked),
-		BGFX_EMBEDDED_SHADER(cs_local_shadow_copy),
-		BGFX_EMBEDDED_SHADER(fs_local_light),
-		BGFX_EMBEDDED_SHADER_END()
+		BGFX_EMBEDDED_SHADER(cs_atmosphere_sky_view), BGFX_EMBEDDED_SHADER(fs_sky_atmosphere),
+		BGFX_EMBEDDED_SHADER(fs_emissive), BGFX_EMBEDDED_SHADER(vs_deferred_combine),
+		BGFX_EMBEDDED_SHADER(fs_deferred_combine), BGFX_EMBEDDED_SHADER(vs_shadow),
+		BGFX_EMBEDDED_SHADER(vs_shadow_instanced), BGFX_EMBEDDED_SHADER(fs_shadow),
+		BGFX_EMBEDDED_SHADER(fs_shadow_masked), BGFX_EMBEDDED_SHADER(vs_local_shadow),
+		BGFX_EMBEDDED_SHADER(vs_local_shadow_instanced), BGFX_EMBEDDED_SHADER(fs_local_shadow),
+		BGFX_EMBEDDED_SHADER(fs_local_shadow_masked), BGFX_EMBEDDED_SHADER(cs_local_shadow_copy),
+		BGFX_EMBEDDED_SHADER(cs_ray_query), BGFX_EMBEDDED_SHADER(cs_ray_debug),
+		BGFX_EMBEDDED_SHADER(fs_local_light), BGFX_EMBEDDED_SHADER_END()
 	};
 
 } // namespace frost
@@ -278,36 +271,27 @@ namespace frost
 		return NULL;
 	}
 
-	static Aabb transformBounds(const Aabb& _bounds, const float* _matrix)
-	{
-		const Vec3 center = mul(getCenter(_bounds), _matrix);
-		const Vec3 extents = getExtents(_bounds);
-		const Vec3 x = { _matrix[0], _matrix[1], _matrix[2] };
-		const Vec3 y = { _matrix[4], _matrix[5], _matrix[6] };
-		const Vec3 z = { _matrix[8], _matrix[9], _matrix[10] };
-		const Vec3 radius = add(add(mul(abs(x), extents.x), mul(abs(y), extents.y)), mul(abs(z), extents.z));
-		return { sub(center, radius), add(center, radius) };
-	}
-
 	static bool visibleBounds(const Aabb& _bounds, const Plane* _planes)
 	{
-		const Vec3 center = getCenter(_bounds);
-		const Vec3 extents = getExtents(_bounds);
-		for (uint8_t ii = 0; ii < 6; ++ii)
+		return 0 != classifyBounds(_bounds, _planes);
+	}
+
+	static void boundsPlanes(Plane* _planes, const Aabb& _bounds, const float* _matrix)
+	{
+		for (uint8_t axis = 0; axis < 3; ++axis)
 		{
-			const Plane& plane = _planes[ii];
-			if (dot(plane.normal, center) + plane.dist + dot(abs(plane.normal), extents) < 0.0f)
-			{
-				return false;
-			}
+			const Vec3 normal = { _matrix[axis], _matrix[axis + 4], _matrix[axis + 8] };
+			_planes[axis * 2] = { normal, _matrix[axis + 12] - boundsAxis(_bounds.min, axis) };
+			_planes[axis * 2 + 1] = { neg(normal),
+				boundsAxis(_bounds.max, axis) - _matrix[axis + 12] };
 		}
-		return true;
 	}
 
 
 	struct MeshRenderItem
 	{
 		const MeshRef* mesh;
+		Entity entity;
 		MeshComponent instance;
 		float model[16];
 		Aabb bounds;
@@ -321,18 +305,40 @@ namespace frost
 	{
 		uint32_t generation = UINT32_MAX, boundsOffset = 0;
 		uint16_t mesh = kInvalidHandle, lod = 0;
-		bool cached = false;
+		bool cached = false, isStatic = false, castShadows = false;
+		uint32_t seen = 0, renderIndex = 0, assetRevision = 0;
 		float model[16];
 		Aabb bounds;
 		float radius = 0;
-		const MeshRef* asset = NULL;
 		uint64_t state = 0;
 	};
 	struct MeshRenderResource
 	{
 		MeshRenderResource() = default;
 		MeshRenderResource(MeshRenderResource&& _other) : count(_other.count), numBounds(_other.numBounds), numStaticBounds(_other.numStaticBounds), revision(_other.revision), dynamicCasters(_other.dynamicCasters)
-		{ items = frost::move(_other.items); lods = frost::move(_other.lods); bounds = frost::move(_other.bounds); staticBounds = frost::move(_other.staticBounds); }
+		{
+			items = frost::move(_other.items);
+			lods = frost::move(_other.lods);
+			bounds = frost::move(_other.bounds);
+			staticBounds = frost::move(_other.staticBounds);
+			for (uint8_t ii = 0; ii < 2; ++ii)
+			{
+				trees[ii] = std::move(_other.trees[ii]);
+				inputs[ii] = std::move(_other.inputs[ii]);
+			}
+			visible = std::move(_other.visible);
+			changes = std::move(_other.changes);
+			frame = _other.frame;
+			compact = _other.compact;
+			casterBounds = _other.casterBounds;
+		}
+		Bvh trees[2]; // Static, dynamic. Leaves refer to entity-indexed instance state.
+		std::vector<BvhPrimitive> inputs[2];
+		std::vector<uint32_t> visible;
+		std::vector<Aabb> changes; // Old and new bounds of changed static casters.
+		Aabb casterBounds = emptyBounds();
+		uint32_t frame = 0;
+		bool compact = false;
 		DynamicStorageT<MeshRenderItem> items;
 		DynamicStorageT<MeshInstanceState> lods;
 		DynamicStorageT<Aabb> bounds, staticBounds;
@@ -355,14 +361,23 @@ namespace frost
 		{
 			FROST_PROFILER_SCOPE("MeshRenderSystem::update", 0xff66aadd);
 
-			if (_render->revision != _shadows->revision)
+			const int64_t begin = getHPCounter();
+			++_render->frame;
+			_render->visible.clear();
+			_render->changes.clear();
+			_render->inputs[0].clear();
+			_render->inputs[1].clear();
+			_render->casterBounds = emptyBounds();
+			if (_render->compact || _render->revision != _shadows->revision)
 			{
 				_render->revision = _shadows->revision; _render->numStaticBounds = 0;
 				for (uint32_t ii = 0; ii < _render->lods.getCapacity(); ++ii) { _render->lods.getPtr(ii)->cached = false; }
 			}
+			_render->compact = false;
 			_render->count = _render->numBounds = _render->dynamicCasters = 0;
 			*_stats = GraphicsStatsResource{};
 			_stats->sharedGeometries = s_meshContext->numGeometries;
+			_stats->meshBvhBytes = s_meshContext->bvhBytes;
 			_meshes.each([&](Entity _entity, const MeshComponent& _instance)
 			{
 				if (!isVisible(_world, _entity)) return;
@@ -375,34 +390,101 @@ namespace frost
 					for (uint32_t ii = previous; ii < _render->lods.getCapacity(); ++ii) { FROST_PLACEMENT_NEW(_render->lods.getPtr(ii), MeshInstanceState)(); }
 				}
 				MeshInstanceState& state = *_render->lods.getPtr(_entity.idx);
-				if (state.generation != _entity.generation || state.mesh != _instance.handle.idx)
-				{ state = {}; state.generation = _entity.generation; state.mesh = _instance.handle.idx; state.asset = getMeshRef(_instance.handle); }
-				const MeshRef* mesh = state.asset;
-				item.mesh = mesh; item.instance = _instance;
-				if (!_instance.isStatic || !state.cached)
+				const MeshRef* mesh = getMeshRef(_instance.handle);
+				float model[16];
+				if (NULL == mesh || !worldTransform(model, _world, _entity, *_transforms))
 				{
-					if (!worldTransform(state.model, _world, _entity, *_transforms)) { return; }
-					state.bounds = transformBounds(mesh->geometry->bounds, state.model);
-					state.radius = length(getExtents(state.bounds));
-					const Vec3 x = { state.model[0], state.model[1], state.model[2] };
-					const Vec3 y = { state.model[4], state.model[5], state.model[6] };
-					const Vec3 z = { state.model[8], state.model[9], state.model[10] };
-					state.state = dot(cross(x, y), z) < 0.0f ? BGFX_STATE_FRONT_CCW : 0;
-					state.cached = _instance.isStatic;
-					if (_instance.isStatic)
+					return;
+				}
+				bool finite = true;
+				for (float value : model) { finite &= isFinite(value); }
+				if (!finite) { return; }
+				const bool replaced = state.generation != _entity.generation ||
+					state.mesh != _instance.handle.idx || state.assetRevision != mesh->revision;
+				const bool changed = replaced || 0 == state.seen ||
+					state.isStatic != _instance.isStatic ||
+					state.castShadows != _instance.castShadows ||
+					0 != memCmp(state.model, model, sizeof(model));
+				Aabb bounds;
+				if (changed)
+				{
+					bounds = transformBounds(mesh->geometry->bounds, model);
+					const Vec3 center = getCenter(bounds);
+					if (!isFinite(boundsArea(bounds))) { return; }
+					for (uint8_t axis = 0; axis < 3; ++axis)
 					{
-						state.boundsOffset = _render->numStaticBounds;
-						for (uint16_t level = 0; level < mesh->numLods; ++level)
-						{
-							const MeshLod& lod = mesh->lods[level];
-							const uint32_t required = _render->numStaticBounds + lod.numSections;
-							if (required > _render->staticBounds.getCapacity()) { _render->staticBounds.setCapacity(max(required, max(128u, _render->numStaticBounds * 2)), _render->numStaticBounds); }
-							for (uint32_t ii = 0; ii < lod.numSections; ++ii) { *_render->staticBounds.getPtr(_render->numStaticBounds++) = transformBounds(lod.sections[ii].bounds, state.model); }
-						}
+						if (!isFinite(boundsAxis(center, axis))
+							|| !isFinite(boundsAxis(bounds.min, axis))
+							|| !isFinite(boundsAxis(bounds.max, axis))) { return; }
 					}
 				}
+				if (changed && 0 != state.seen && state.isStatic && state.castShadows)
+				{
+					_render->changes.push_back(state.bounds);
+				}
+				if (state.cached && (replaced || !_instance.isStatic)) { _render->compact = true; }
+				if (replaced)
+				{
+					state.cached = false;
+					state.lod = 0;
+				}
+				item.mesh = mesh;
+				item.instance = _instance;
+				item.entity = _entity;
+				state.generation = _entity.generation;
+				state.mesh = _instance.handle.idx;
+				state.assetRevision = mesh->revision;
+				if (changed)
+				{
+					memCopy(state.model, model, sizeof(model));
+					state.bounds = bounds;
+					state.radius = length(getExtents(state.bounds));
+					const Vec3 x = { model[0], model[1], model[2] },
+							   y = { model[4], model[5], model[6] },
+							   z = { model[8], model[9], model[10] };
+					state.state = dot(cross(x, y), z) < 0.0f ? BGFX_STATE_FRONT_CCW : 0;
+					if (_instance.isStatic && _instance.castShadows)
+					{
+						_render->changes.push_back(state.bounds);
+					}
+				}
+				if (_instance.isStatic && (changed || !state.cached))
+				{
+					const bool allocate = !state.cached || !state.isStatic;
+					if (allocate) { state.boundsOffset = _render->numStaticBounds; }
+					uint32_t offset = state.boundsOffset;
+					for (uint16_t level = 0; level < mesh->numLods; ++level)
+					{
+						const MeshLod& lod = mesh->lods[level];
+						const uint32_t required = offset + lod.numSections;
+						if (required > _render->staticBounds.getCapacity())
+						{
+							_render->staticBounds.setCapacity(
+								max(required, max(128u, _render->numStaticBounds * 2)),
+								_render->numStaticBounds);
+						}
+						for (uint32_t ii = 0; ii < lod.numSections; ++ii)
+						{
+							*_render->staticBounds.getPtr(offset++) =
+								transformBounds(lod.sections[ii].bounds, model);
+						}
+					}
+					if (allocate) { _render->numStaticBounds = offset; }
+				}
+				state.cached = _instance.isStatic;
+				state.isStatic = _instance.isStatic;
+				state.castShadows = _instance.castShadows;
+				state.seen = _render->frame;
+				state.renderIndex = _render->count;
+				_render->inputs[_instance.isStatic ? 0 : 1].push_back(
+					{ state.bounds, _entity.idx, _instance.castShadows ? 3u : 1u });
+				if (_instance.castShadows)
+				{
+					_render->casterBounds = unionBounds(_render->casterBounds, state.bounds);
+				}
+
 				memCopy(item.model, state.model, sizeof(item.model)); item.bounds = state.bounds; item.state = state.state;
-				item.visible = visibleBounds(item.bounds, _frame->frustum);
+				item.visible = false;
 				const Aabb viewBounds = transformBounds(item.bounds, _frame->view);
 				item.nearDepth = viewBounds.min.z; item.farDepth = viewBounds.max.z;
 				state.lod = min(state.lod, uint16_t(mesh->numLods - 1));
@@ -439,8 +521,64 @@ namespace frost
 				if (!_instance.isStatic && _instance.castShadows) { ++_render->dynamicCasters; }
 				++_render->count;
 				++_stats->meshes;
-				if (item.visible) { ++_stats->visibleMeshes; }
+
 			});
+			for (uint32_t ii = 0; ii < _render->lods.getCapacity(); ++ii)
+			{
+				MeshInstanceState& state = *_render->lods.getPtr(ii);
+				if (0 == state.seen || state.seen == _render->frame) { continue; }
+				if (state.isStatic)
+				{
+					_render->compact = true;
+					if (state.castShadows) { _render->changes.push_back(state.bounds); }
+				}
+				state.seen = 0;
+				state.cached = false;
+			}
+			for (uint8_t ii = 0; ii < 2; ++ii)
+			{
+				Bvh& tree = _render->trees[ii];
+				const uint32_t builds = tree.builds, refits = tree.refits;
+				const int64_t buildTicks = tree.buildTicks, refitTicks = tree.refitTicks;
+				updateBvh(tree, _render->inputs[ii]);
+				_stats->bvhBuildMs +=
+					double(tree.buildTicks - buildTicks) * 1000.0 / double(getHPFrequency());
+				_stats->bvhRefitMs +=
+					double(tree.refitTicks - refitTicks) * 1000.0 / double(getHPFrequency());
+				_stats->bvhBuilds += tree.builds - builds;
+				_stats->bvhRefits += tree.refits - refits;
+				_stats->bvhNodes += uint32_t(tree.nodes.size());
+				_stats->bvhBytes += uint64_t(tree.nodes.capacity()) * sizeof(BvhNode) +
+					uint64_t(tree.primitives.capacity()) * sizeof(BvhPrimitive) +
+					uint64_t(tree.slots.capacity() + tree.masks.capacity()) * sizeof(uint32_t);
+				const auto visible = [&](const BvhPrimitive& _primitive)
+				{
+					MeshRenderItem& item =
+						*_render->items.getPtr(_render->lods.getPtr(_primitive.id)->renderIndex);
+					item.visible = visibleBounds(item.bounds, _frame->frustum);
+					if (item.visible)
+					{
+						_render->visible.push_back(
+							_render->lods.getPtr(_primitive.id)->renderIndex);
+					}
+					return false;
+				};
+				if (_settings->bvhCulling)
+				{
+					visitBvh(
+						tree, [&](const Aabb& _bounds, uint32_t)
+						{ return visibleBounds(_bounds, _frame->frustum); }, visible);
+				}
+				else {
+					for (const BvhPrimitive& primitive : _render->inputs[ii])
+					{
+						visible(primitive);
+					}
+				}
+			}
+			_stats->visibleMeshes = uint32_t(_render->visible.size());
+			_stats->spatialUpdateMs =
+				double(getHPCounter() - begin) * 1000.0 / double(getHPFrequency());
 		}
 	};
 
@@ -456,9 +594,12 @@ namespace frost
 	struct MeshDrawResource
 	{
 		MeshDrawResource() = default;
-		MeshDrawResource(MeshDrawResource&& _other) : count(_other.count), fullscreen(_other.fullscreen) { draws = frost::move(_other.draws); viewBounds = frost::move(_other.viewBounds); }
+		MeshDrawResource(MeshDrawResource&& _other)
+			: count(_other.count), fullscreen(_other.fullscreen)
+		{
+			draws = frost::move(_other.draws);
+		}
 		DynamicStorageT<MeshDraw> draws;
-		DynamicStorageT<Aabb> viewBounds;
 		uint32_t count = 0;
 		bgfx::VertexBufferHandle fullscreen = BGFX_INVALID_HANDLE;
 	};
@@ -468,7 +609,6 @@ namespace frost
 		{
 			FROST_PROFILER_SCOPE("MeshDrawSystem::startup", 0xff66aadd);
 			_draws->draws.setAllocator(_world.getAllocator());
-			_draws->viewBounds.setAllocator(_world.getAllocator());
 			bgfx::setPaletteColor(0, UINT32_C(0x00000000));
 			struct Vertex { float x, y, z, u, v; };
 			Vertex vertices[] = { { -1, 1, 0, 0, 0 }, { 3, 1, 0, 2, 0 }, { -1, -3, 0, 0, 2 } };
@@ -495,8 +635,6 @@ namespace frost
 		bgfx::ProgramHandle programs[2] = { BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE };
 		bgfx::ProgramHandle instancedPrograms[2] = { BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE };
 		uint64_t state = 0;
-		const float* cullView = NULL; // Common coordinate space for every view in the pass.
-		const Aabb* itemBounds = NULL;
 		bool depthOnly = false;
 		ShadowCasters casters = ShadowCasters::All;
 		void (*bind)(const void*, uint8_t) = NULL;
@@ -509,40 +647,58 @@ namespace frost
 		FROST_PROFILER_SCOPE("gatherMeshes", 0xff66aadd);
 
 		_draws.count = 0;
-		for (uint32_t ii = 0; ii < _render.count; ++ii)
+		const auto gather = [&](uint32_t _index, uint8_t _viewsMask, uint8_t _insideMask)
 		{
-			const MeshRenderItem& item = *_render.items.getPtr(ii);
-			if (_pass.depthOnly && (!item.instance.castShadows
-				|| (_pass.casters == ShadowCasters::Static && !item.instance.isStatic)
-				|| (_pass.casters == ShadowCasters::Dynamic && item.instance.isStatic))) { continue; }
+			const MeshRenderItem& item = *_render.items.getPtr(_index);
+			if (_pass.depthOnly &&
+				(!item.instance.castShadows ||
+					(_pass.casters == ShadowCasters::Static && !item.instance.isStatic) ||
+					(_pass.casters == ShadowCasters::Dynamic && item.instance.isStatic)))
+			{
+				return;
+			}
+			++_stats.meshesTested;
 			const uint16_t lodIndex = _pass.depthOnly ? (_settings.lods ? item.mesh->numLods - 1 : 0) : item.lod;
 			const MeshLod& lod = item.mesh->lods[lodIndex];
 			const uint32_t boundsOffset = _pass.depthOnly ? item.shadowBoundsOffset : item.boundsOffset;
-			const Aabb itemBounds = NULL != _pass.itemBounds ? _pass.itemBounds[ii]
-				: NULL != _pass.cullView ? transformBounds(item.bounds, _pass.cullView) : item.bounds;
 			uint8_t visibleViews = 0;
-			for (uint8_t ii = 0; ii < _numViews; ++ii)
+			for (uint8_t viewIndex = 0; viewIndex < _numViews; ++viewIndex)
 			{
-				const MeshView& view = _views[ii];
-				if (!view.enabled) { continue; }
-				if (_settings.frustumCulling && ((NULL != view.frustum && !visibleBounds(itemBounds, view.frustum))
-					|| (NULL != view.bounds && !overlap(itemBounds, *view.bounds)))) { _stats.culled += lod.numSections; continue; }
-				visibleViews |= uint8_t(1 << ii);
+				if (0 == (_viewsMask & (1 << viewIndex))) { continue; }
+				const MeshView& view = _views[viewIndex];
+				if (_settings.frustumCulling && 0 == (_insideMask & (1 << viewIndex)) &&
+					((NULL != view.frustum && !visibleBounds(item.bounds, view.frustum)) ||
+						(NULL != view.bounds && !overlap(item.bounds, *view.bounds))))
+				{
+					_stats.culled += lod.numSections;
+					continue;
+				}
+				visibleViews |= uint8_t(1 << viewIndex);
 			}
-			if (0 == visibleViews) { continue; }
+			if (0 == visibleViews) { return; }
+			++_stats.candidates;
 			for (uint32_t groupIndex = 0; groupIndex < lod.numSections; ++groupIndex)
 			{
 				const MeshSection& group = lod.sections[groupIndex];
 				const MaterialRef& material = getMeshMaterial(*item.mesh, group.materialSlot);
-				const Aabb& worldBounds = *(item.instance.isStatic ? _render.staticBounds : _render.bounds).getPtr(boundsOffset + groupIndex);
-				const Aabb sectionBounds = NULL != _pass.cullView ? transformBounds(worldBounds, _pass.cullView) : worldBounds;
+				const Aabb& sectionBounds =
+					*(item.instance.isStatic ? _render.staticBounds : _render.bounds)
+						 .getPtr(boundsOffset + groupIndex);
 				for (uint8_t viewIndex = 0; viewIndex < _numViews; ++viewIndex)
 				{
 					if (0 == (visibleViews & (1 << viewIndex))) { continue; }
 					const MeshView& view = _views[viewIndex];
-					if (_settings.frustumCulling && ((NULL != view.frustum && !visibleBounds(sectionBounds, view.frustum))
-						|| (NULL != view.bounds && !overlap(sectionBounds, *view.bounds)))) { ++_stats.culled; continue; }
-					if (_draws.count == _draws.draws.getCapacity()) { _draws.draws.setCapacity(max(128u, _draws.count * 2), _draws.count); }
+					if (_settings.frustumCulling && 0 == (_insideMask & (1 << viewIndex)) &&
+						((NULL != view.frustum && !visibleBounds(sectionBounds, view.frustum)) ||
+							(NULL != view.bounds && !overlap(sectionBounds, *view.bounds))))
+					{
+						++_stats.culled;
+						continue;
+					}
+					if (_draws.count == _draws.draws.getCapacity())
+					{
+						_draws.draws.setCapacity(max(128u, _draws.count * 2), _draws.count);
+					}
 					MeshDraw& draw = *_draws.draws.getPtr(_draws.count++);
 					draw.group = &group;
 					draw.material = _pass.depthOnly && !material.masked ? NULL : &material;
@@ -552,8 +708,70 @@ namespace frost
 					draw.view = viewIndex;
 				}
 			}
+		};
+		uint8_t active = 0;
+		for (uint8_t ii = 0; ii < _numViews; ++ii)
+		{
+			if (_views[ii].enabled) { active |= uint8_t(1 << ii); }
+		}
+		if (!_settings.bvhCulling || !_settings.frustumCulling)
+		{
+			for (uint32_t ii = 0; ii < _render.count; ++ii) { gather(ii, active, 0); }
+			return;
+		}
+		for (uint8_t treeIndex = 0; treeIndex < 2; ++treeIndex)
+		{
+			if ((_pass.casters == ShadowCasters::Static && treeIndex == 1) ||
+				(_pass.casters == ShadowCasters::Dynamic && treeIndex == 0))
+			{
+				continue;
+			}
+			const Bvh& tree = _render.trees[treeIndex];
+			if (tree.nodes.empty() || 0 == active) { continue; }
+			struct Entry
+			{
+				uint32_t node;
+				uint8_t active, inside;
+			};
+			Entry stack[64] = { { 0, active, 0 } };
+			uint32_t count = 1;
+			while (0 != count)
+			{
+				Entry entry = stack[--count];
+				const BvhNode& node = tree.nodes[entry.node];
+				if (_pass.depthOnly && 0 == (tree.masks[entry.node] & 2)) { continue; }
+				++_stats.nodesTested;
+				for (uint8_t ii = 0; ii < _numViews; ++ii)
+				{
+					const uint8_t bit = uint8_t(1 << ii);
+					if (0 == (entry.active & bit) || 0 != (entry.inside & bit)) { continue; }
+					const MeshView& view = _views[ii];
+					const uint8_t classification =
+						NULL == view.frustum ? 2 : classifyBounds(node.bounds, view.frustum);
+					if (0 == classification ||
+						(NULL != view.bounds && !overlap(node.bounds, *view.bounds)))
+					{
+						entry.active &= ~bit;
+						continue;
+					}
+					if (2 == classification && NULL == view.bounds) { entry.inside |= bit; }
+				}
+				if (0 == entry.active) { continue; }
+				if (0 == node.count)
+				{
+					stack[count++] = { node.first + 1, entry.active, entry.inside };
+					stack[count++] = { node.first, entry.active, entry.inside };
+					continue;
+				}
+				for (uint32_t ii = node.first; ii < node.first + node.count; ++ii)
+				{
+					gather(_render.lods.getPtr(tree.primitives[ii].id)->renderIndex, entry.active,
+						entry.inside);
+				}
+			}
 		}
 	}
+
 
 	static void bindMaterial(const MaterialRef& _material, const MaterialUniforms& _uniforms, bool _shadow = false)
 	{
@@ -628,6 +846,7 @@ namespace frost
 				bgfx::submit(_pass.view, program);
 				++_stats.draws;
 				_stats.instances += count;
+				_stats.views[draw.view] += count;
 				_stats.triangles += uint64_t(count) * draw.group->numIndices / 3;
 				if (NULL != draw.material && draw.material->masked) { ++_stats.masked; }
 				begin += count;

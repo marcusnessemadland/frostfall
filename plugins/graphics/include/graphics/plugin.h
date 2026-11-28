@@ -32,7 +32,10 @@ namespace frost
 	{
 		bool instancing = true;
 		bool frustumCulling = true;
+		bool bvhCulling = true; //!< Disable to compare against exhaustive pass gathering.
 		bool lods = true;
+		bool rayQueries = false; //!< Upload the spatial scene for compute consumers.
+		bool rayDebug = false;	 //!< Display compute ray-hit normals. Also enables uploads.
 		float lodPixels = 128.0f;
 	};
 

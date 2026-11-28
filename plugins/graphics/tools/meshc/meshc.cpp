@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include <graphics/graphics.h>
+#include "../../src/mesh_bvh.h"
 #include <frost/settings.h>
 #include <frost/file.h>
 #include "../../3rdparty/mikktspace/mikktspace.h"
@@ -1497,7 +1498,9 @@ int main(int _argc, const char* _argv[])
 		materialSlots.push_back(slot);
 	}
 	if (materialSlots.empty() || materialSlots.size() > UINT16_MAX || dependencies.size() > UINT16_MAX)
-	{ help("Invalid material slot count."); return 1; }
+	{
+		help("Invalid material slot count."); return 1;
+	}
 	frost::AssetHeader header;
 	header.dependencyCount = uint32_t(dependencies.size());
 	header.payloadOffset = frost::kAssetHeaderSize + header.dependencyCount * frost::kAssetDependencySize;
@@ -1524,6 +1527,7 @@ int main(int _argc, const char* _argv[])
 		bx::writeLE(&writer, slot.dependency, &err);
 	}
 	uint32_t numGroups = 0;
+	frost::MeshBvh rays;
 	CompiledLod lods[4];
 	const uint16_t numLods = generateLods ? uint16_t(FROST_COUNTOF(lods)) : 1;
 
@@ -1576,6 +1580,8 @@ int main(int _argc, const char* _argv[])
 				{
 					uint16_t materialSlot = 0;
 					while (materialSlots[materialSlot].name != material) { ++materialSlot; }
+					frost::appendMeshBvh(
+						rays, vertexData, numVertices, layout, indexData, numIndices, 2, numGroups);
 					++numGroups;
 					compileLods(lods, numLods
 						, vertexData
@@ -1728,6 +1734,21 @@ int main(int _argc, const char* _argv[])
 		previousIndices = lods[level].numIndices;
 		bx::printf("LOD %u: %llu triangles\n", writtenLods, (unsigned long long)(previousIndices / 3));
 		++writtenLods;
+	}
+	frost::buildBvh(rays.tree);
+	bx::writeLE(&writer, uint32_t(rays.tree.nodes.size()), &err);
+	bx::writeLE(&writer, uint32_t(rays.tree.primitives.size()), &err);
+	for (const frost::BvhNode& node : rays.tree.nodes)
+	{
+		const float bounds[] = { node.bounds.min.x, node.bounds.min.y, node.bounds.min.z,
+			node.bounds.max.x, node.bounds.max.y, node.bounds.max.z };
+		for (float value : bounds) { writeMeshFloat(&writer, value, &err); }
+		bx::writeLE(&writer, node.first, &err);
+		bx::writeLE(&writer, node.count, &err);
+	}
+	for (const frost::BvhPrimitive& primitive : rays.tree.primitives)
+	{
+		bx::writeLE(&writer, primitive.id, &err);
 	}
 	const int64_t outputSize = bx::seek(&writer);
 	if (0 == numGroups || outputSize > UINT32_MAX)

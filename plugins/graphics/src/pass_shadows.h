@@ -129,12 +129,15 @@ namespace frost
 			float lightView[16];
 			const Vec3 up = abs(direction.y) > 0.99f ? Vec3{ 0.0f, 0.0f, 1.0f } : Vec3{ 0.0f, 1.0f, 0.0f };
 			mtxLookAt(lightView, { 0.0f, 0.0f, 0.0f }, mul(direction, -1.0f), up);
-			if (_graphics->frustumCulling)
-			{
-				if (_render->count > _draws->viewBounds.getCapacity()) { _draws->viewBounds.setCapacity(_render->count, 0); }
-				for (uint32_t ii = 0; ii < _render->count; ++ii) { *_draws->viewBounds.getPtr(ii) = transformBounds(_render->items.getPtr(ii)->bounds, lightView); }
-			}
 			Aabb cascadeBounds[4];
+			Plane cascadePlanes[4][6] = { { InitNone, InitNone, InitNone, InitNone, InitNone,
+											  InitNone },
+				{ InitNone, InitNone, InitNone, InitNone, InitNone, InitNone },
+				{ InitNone, InitNone, InitNone, InitNone, InitNone, InitNone },
+				{ InitNone, InitNone, InitNone, InitNone, InitNone, InitNone } };
+			const Aabb sceneCasters = _render->casterBounds.min.x <= _render->casterBounds.max.x
+				? transformBounds(_render->casterBounds, lightView)
+				: Aabb{ { 0, 0, 0 }, { 0, 0, 0 } };
 			MeshView views[4];
 			for (uint8_t cascade = 0; cascade < 4; ++cascade)
 			{
@@ -170,7 +173,11 @@ namespace frost
 				const Vec3 lightCenter = mul(center, lightView);
 				const float x = floor(lightCenter.x / texel + 0.5f) * texel;
 				const float y = floor(lightCenter.y / texel + 0.5f) * texel;
-				minZ -= max(0.0f, _settings->casterDistance);
+				// Light-view -Z points upstream. Camera split depths bound receivers, never
+				// casters.
+				minZ = _settings->casterDistance > 0.0f ? minZ - _settings->casterDistance
+														: min(minZ, sceneCasters.min.z);
+				minZ -= texel;
 				maxZ += texel;
 				float projection[16];
 				mtxOrtho(projection, x - radius, x + radius, y - radius, y + radius, minZ, maxZ, 0.0f, homogeneous);
@@ -179,20 +186,20 @@ namespace frost
 				cascadeBounds[cascade].max = { x + radius, y + radius, maxZ };
 
 				MeshView& view = views[cascade];
-				view.bounds = &cascadeBounds[cascade];
+				view.frustum = cascadePlanes[cascade];
 
 				if (_graphics->frustumCulling)
 				{
 					// Bound potential receivers, then extrude toward the light. Casters need not be camera-visible.
 					Aabb receivers = { { kFloatLargest, kFloatLargest, kFloatLargest }, { -kFloatLargest, -kFloatLargest, -kFloatLargest } };
-					for (uint32_t ii = 0; ii < _render->count; ++ii)
+					for (uint32_t ii : _render->visible)
 					{
 						const MeshRenderItem& item = *_render->items.getPtr(ii);
 						if (!item.visible || item.farDepth < start || item.nearDepth > _shadows->splits[cascade])
 						{
 							continue;
 						}
-						const Aabb& bounds = *_draws->viewBounds.getPtr(ii);
+						const Aabb bounds = transformBounds(item.bounds, lightView);
 						receivers.min = min(receivers.min, bounds.min);
 						receivers.max = max(receivers.max, bounds.max);
 					}
@@ -200,12 +207,13 @@ namespace frost
 					const Vec3 padding = { margin, margin, margin };
 					receivers.min = sub(receivers.min, padding);
 					receivers.max = add(receivers.max, padding);
-					receivers.min.z -= max(0.0f, _settings->casterDistance);
+					receivers.min.z = minZ;
 					cascadeBounds[cascade].min = max(cascadeBounds[cascade].min, receivers.min);
 					cascadeBounds[cascade].max = min(cascadeBounds[cascade].max, receivers.max);
 					const Aabb& bounds = cascadeBounds[cascade];
 					view.enabled = bounds.min.x <= bounds.max.x && bounds.min.y <= bounds.max.y && bounds.min.z <= bounds.max.z;
 				}
+				boundsPlanes(cascadePlanes[cascade], cascadeBounds[cascade], lightView);
 			}
 			// One atlas pass and clear. Transform/cull each group once for all cascades.
 			bgfx::setViewRect(kRenderPassShadow, 0, 0, uint16_t(resolution * 4), resolution);
@@ -216,7 +224,6 @@ namespace frost
 			DirectionalShadowDraw binding = { &*_shadows };
 			MeshPass pass;
 			pass.view = kRenderPassShadow;
-			if (_graphics->frustumCulling) { pass.cullView = lightView; pass.itemBounds = _draws->viewBounds.getPtr(); }
 			pass.depthOnly = true;
 			pass.state = BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS;
 			memCopy(pass.programs, _shadows->programs, sizeof(pass.programs));
@@ -372,7 +379,9 @@ namespace frost
 			Plane frusta[6][6] = {
 				{ InitNone, InitNone, InitNone, InitNone, InitNone, InitNone }, { InitNone, InitNone, InitNone, InitNone, InitNone, InitNone },
 				{ InitNone, InitNone, InitNone, InitNone, InitNone, InitNone }, { InitNone, InitNone, InitNone, InitNone, InitNone, InitNone },
-				{ InitNone, InitNone, InitNone, InitNone, InitNone, InitNone }, { InitNone, InitNone, InitNone, InitNone, InitNone, InitNone }
+				{
+					InitNone, InitNone, InitNone, InitNone, InitNone, InitNone }, { InitNone, InitNone, InitNone, InitNone, InitNone, InitNone
+				}
 			};
 			MeshView views[6]; const uint8_t faces = spot ? 1 : 6;
 			for (uint8_t face = 0; face < faces; ++face)
@@ -456,7 +465,9 @@ namespace frost
 				const uint16_t first = spot ? _shadows->points : 0, end = spot ? _shadows->points + _shadows->spots : _shadows->points;
 				uint16_t slot = first;
 				for (; slot < end; ++slot)
-				{ if (_shadows->entries[slot].entity == light.entity && _shadows->entries[slot].type == uint8_t(light.parameters.colorType[3])) { break; } }
+				{
+					if (_shadows->entries[slot].entity == light.entity && _shadows->entries[slot].type == uint8_t(light.parameters.colorType[3])) { break; }
+				}
 				if (slot == end) { for (slot = first; slot < end && _shadows->entries[slot].entity.idx != UINT32_MAX; ++slot) {} }
 				LocalShadowEntry& entry = _shadows->entries[slot];
 				entry.entity = light.entity; entry.type = uint8_t(light.parameters.colorType[3]); light.slot = int16_t(slot);
@@ -467,6 +478,20 @@ namespace frost
 				entry.source = light.parameters;
 				if (!light.cacheShadows) { entry.captured = false; continue; }
 				light.parameters.shape[3] = 1.0f; // bit 0: static depth; bit 1: current dynamic depth.
+				if (entry.captured)
+				{
+					const Vec3 position = load<Vec3>(light.parameters.positionRange);
+					const float range = light.parameters.positionRange[3];
+					const Vec3 extent = { range, range, range };
+					for (const Aabb& changed : _meshes->changes)
+					{
+						if (overlap(changed, Aabb{ sub(position, extent), add(position, extent) }))
+						{
+							entry.captured = false;
+							break;
+						}
+					}
+				}
 				if (entry.captured) { continue; }
 				if (!capture) { beginAtlas(kRenderPassStaticLocalShadow, *_shadows); capture = true; }
 				MeshPass pass; LocalShadowDraw binding;

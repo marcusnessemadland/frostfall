@@ -11,6 +11,7 @@
 #include "bgfx.h"
 
 #include "targets.h"
+#include "ray_scene.h"
 #include "pass_geometry.h"
 #include "pass_shadows.h"
 #include "pass_light.h"
@@ -31,6 +32,7 @@ namespace frost
 		_app.insertResource<TransformResource>();
 		_app.insertResource<MeshRenderResource>();
 		_app.insertResource<MeshDrawResource>();
+		_app.insertResource<RaySceneResource>();
 		_app.insertResource<SceneTargets>();
 		_app.insertResource<GBufferResource>();
 		_app.insertResource<LightResource>();
@@ -56,6 +58,7 @@ namespace frost
 		_app.addSystems(EcsStage::Startup, TransformSystem::startup);
 		_app.addSystems(EcsStage::Startup, MeshRenderSystem::startup);
 		_app.addSystems(EcsStage::Startup, MeshDrawSystem::startup);
+		_app.addSystems(EcsStage::Startup, RaySceneSystem::startup);
 		_app.addSystems(EcsStage::Startup, GBufferSystem::startup);
 		_app.addSystems(EcsStage::Startup, DirectionalShadowSystem::startup);
 		_app.addSystems(EcsStage::Startup, LocalLightSystem::startup);
@@ -69,6 +72,7 @@ namespace frost
 		_app.addSystems(EcsStage::PostUpdate, TransformSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, RenderFrameSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, MeshRenderSystem::update);
+		_app.addSystems(EcsStage::PostUpdate, RaySceneSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, TargetSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, LightSystem::collect);
 		_app.addSystems(EcsStage::PostUpdate, LocalLightSystem::collect);
@@ -92,6 +96,7 @@ namespace frost
 		_app.addSystems(EcsStage::Shutdown, GBufferSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, TargetSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, MeshDrawSystem::shutdown);
+		_app.addSystems(EcsStage::Shutdown, RaySceneSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, MeshSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, MaterialSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, TextureSystem::shutdown);
