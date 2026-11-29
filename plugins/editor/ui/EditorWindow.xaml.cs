@@ -155,7 +155,7 @@ public partial class EditorWindow : Window
 			if (closeRequested) { closeRequested = false; Dispatcher.BeginInvoke(Close, DispatcherPriority.Send); return; }
 			viewport.FlushPointer();
 			double now = clock.Elapsed.TotalSeconds;
-			native.Tick(Math.Min(now - previous, .1));
+			viewport.InputCapture = native.Tick(Math.Min(now - previous, .1));
 			previous = now;
 			if (now >= nextPoll)
 			{
@@ -1351,6 +1351,7 @@ public partial class EditorWindow : Window
 	}
 	private void OnKeyDown(object sender, KeyEventArgs e)
 	{
+		if (viewport.CaptureKeyboard) return;
 		if (!ready)
 			return;
 		bool control = Keyboard.Modifiers.HasFlag(ModifierKeys.Control),

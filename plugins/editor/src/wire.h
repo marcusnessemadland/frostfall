@@ -4,6 +4,7 @@
  */
 #ifndef FROST_EDITOR_WIRE_H
 #define FROST_EDITOR_WIRE_H
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <cstdio>
@@ -15,7 +16,7 @@ namespace frost::editor
 	{
 		void* context;
 		const char*(__cdecl* request)(void*, const char*);
-		void(__cdecl* tick)(void*, double);
+		uint32_t(__cdecl* tick)(void*, double);
 		void* window;
 	};
 	inline std::string quote(const std::string& text)

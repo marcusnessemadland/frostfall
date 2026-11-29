@@ -4,11 +4,12 @@
  */
 
 #ifndef HELLOWORLD_CONFIG_EDITOR
-#define HELLOWORLD_CONFIG_EDITOR 0//FROST_EDITOR
+#define HELLOWORLD_CONFIG_EDITOR FROST_EDITOR
 #endif // HELLOWORLD_CONFIG_EDITOR
 
 // Example
 #include "camera.h"
+#include "imgui.h"
 #include "scene.h"
 
 // Engine
@@ -19,6 +20,7 @@
 // Engine plugins
 #include <device/plugin.h>
 #include <graphics/plugin.h>
+#include <imgui/plugin.h>
 #include <scene/plugin.h>
 
 #if HELLOWORLD_CONFIG_EDITOR
@@ -33,8 +35,10 @@ namespace
 	{
 		virtual void build(frost::App& _app) override
 		{
+			_app.insertResource<ImGuiResource>();
 			_app.addSystems(frost::EcsStage::PostStartup, SceneSystem::startup);
 			_app.addSystems(frost::EcsStage::PostStartup, CameraSystem::startup);
+			_app.addSystems(frost::EcsStage::Update, ImGuiSystem::update);
 			_app.addSystems(frost::EcsStage::Update, CameraSystem::update).runIf(frost::simulationRunning);
 		}
 	};
@@ -104,6 +108,7 @@ int main(int _argc, const char* _argv[])
 		app.insertResource<frost::GraphicsDesc>(
 			frost::GraphicsDesc{ frost::RendererType::OpenGL /*auto*/ });
 		app.addPlugins<frost::GraphicsPlugin>();
+		app.addPlugins<frost::ImGuiPlugin>();
 
 		app.insertResource<frost::SceneDesc>();
 		app.addPlugins<frost::ScenePlugin>();

@@ -38,7 +38,7 @@ namespace frost
 		static void resize(DirectionalShadowTargets& _shadows, uint16_t _resolution)
 		{
 			destroyTargets(_shadows);
-			const uint64_t flags = BGFX_TEXTURE_RT | BGFX_SAMPLER_MIN_POINT | BGFX_SAMPLER_MAG_POINT
+			const uint64_t flags = BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL
 				| BGFX_SAMPLER_MIP_POINT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
 			// Float depth preserves small occluders across large scene caster ranges.
 			FROST_ASSERT(bgfx::isTextureValid(0, false, 1, bgfx::TextureFormat::D32F, flags),

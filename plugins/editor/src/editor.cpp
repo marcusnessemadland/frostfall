@@ -4,6 +4,7 @@
  */
 #include "session.h"
 #include <frost/profiler.h>
+#include <imgui/imgui.h>
 #include <nethost.h>
 #include <hostfxr.h>
 #include <coreclr_delegates.h>
@@ -26,18 +27,24 @@ namespace frost::editor
 		}
 		return session.response.c_str();
 	}
-	static void __cdecl tick(void* context, double delta)
+	static uint32_t __cdecl tick(void* context, double delta)
 	{
 		auto& session = *static_cast<Session*>(context);
 		try
 		{
 			session.tick(delta);
+			if (ImGui::GetCurrentContext())
+			{
+				const ImGuiIO& io = ImGui::GetIO();
+				return (io.WantCaptureMouse ? 1u : 0u) | (io.WantCaptureKeyboard ? 2u : 0u);
+			}
 		}
 		catch (const std::exception& exception)
 		{
 			session.status = exception.what();
 			session.log("error", session.status);
 		}
+		return 0;
 	}
 	static int runInterface(Session& session)
 	{

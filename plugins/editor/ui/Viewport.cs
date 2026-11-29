@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Input;
 
 namespace Frost.Editor;
 
@@ -11,7 +12,10 @@ internal sealed class Viewport : HwndHost
 	private nint window;
 	private nint oldStyle;
 	private DropTarget? dropTarget;
-	private bool pointerPending;
+	private bool pointerPending, pointerEditing;
+	private char highSurrogate;
+	internal uint InputCapture { get; set; }
+	internal bool CaptureKeyboard => window != 0 && GetFocus() == window && (InputCapture & 2) != 0;
 	private int pointerX, pointerY;
 	internal void FlushPointer()
 	{
@@ -58,29 +62,68 @@ internal sealed class Viewport : HwndHost
 		if (window != 0)
 			SetFocus(window);
 	}
+	private void TextInput(char character)
+	{
+		if (char.IsControl(character)) return;
+		if (char.IsHighSurrogate(character)) { highSurrogate = character; return; }
+		string text;
+		if (char.IsLowSurrogate(character))
+		{
+			if (highSurrogate == '\0') return;
+			text = new string(new[] { highSurrogate, character });
+		}
+		else { text = character.ToString(); }
+		highSurrogate = '\0';
+		using var result = native.Call("textInput", text);
+	}
+	protected override bool TranslateCharCore(ref MSG msg, ModifierKeys modifiers)
+	{
+		if (CaptureKeyboard && msg.message == 0x0102)
+		{
+			TextInput((char)msg.wParam);
+			return true;
+		}
+		return base.TranslateCharCore(ref msg, modifiers);
+	}
 	protected override nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
 	{
 		int x = (short)((long)lParam & 0xffff), y = (short)(((long)lParam >> 16) & 0xffff);
 		switch (msg)
 		{
+		case 0x0008:
+			highSurrogate = '\0';
+			break;
+		case 0x0102:
+			if (CaptureKeyboard)
+			{
+				TextInput((char)wParam);
+				handled = true;
+				return 0;
+			}
+			break;
 		case 0x0201:
 			SetFocus(hwnd);
+			if ((InputCapture & 1) != 0) break;
+			pointerEditing = true;
 			SetCapture(hwnd);
 			command("pointerDown",
 					new[] { x.ToString(), y.ToString(), ((long)wParam & 8) != 0 ? "1" : "0" });
 			break;
 		case 0x0200:
-			if (((long)wParam & 1) != 0) { pointerPending = true; pointerX = x; pointerY = y; }
+			if (pointerEditing && ((long)wParam & 1) != 0) { pointerPending = true; pointerX = x; pointerY = y; }
 			break;
 		case 0x0204:
 			SetFocus(hwnd);
 			break;
 		case 0x0202:
+			if (!pointerEditing) break;
+			pointerEditing = false;
 			FlushPointer();
 			command("pointerUp", new[] { x.ToString(), y.ToString() });
 			ReleaseCapture();
 			break;
 		case 0x0100:
+			if (CaptureKeyboard) break;
 			bool control = (GetKeyState(0x11) & 0x8000) != 0;
 			bool shift = (GetKeyState(0x10) & 0x8000) != 0;
 			string? action = (int)wParam switch { 0x53 when control => shift ? "saveAs" : "save",
@@ -107,8 +150,11 @@ internal sealed class Viewport : HwndHost
 		case 0x0215:
 			pointerPending = false;
 			// SDL and HwndHost can transfer capture back to this same viewport.
-			if (lParam != hwnd)
+			if (lParam != hwnd && pointerEditing)
+			{
+				pointerEditing = false;
 				command("cancelDrag", Array.Empty<string>());
+			}
 			break;
 		}
 		return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
@@ -121,6 +167,8 @@ internal sealed class Viewport : HwndHost
 	private static extern nint SetWindowLongPtr(nint hwnd, int index, nint value);
 	[DllImport("user32.dll")]
 	private static extern bool ShowWindow(nint hwnd, int command);
+	[DllImport("user32.dll")]
+	private static extern nint GetFocus();
 	[DllImport("user32.dll")]
 	private static extern nint SetFocus(nint hwnd);
 	[DllImport("user32.dll")]

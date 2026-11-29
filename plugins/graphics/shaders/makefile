@@ -1,8 +1,10 @@
 # Regenerate the embedded headers, like bgfx/examples/common/imgui.
 BGFX_DIR ?= ../3rdparty/bgfx/bgfx
 
-VS_FLAGS += --varyingdef varying.def.sc
-FS_FLAGS += --varyingdef varying.def.sc
+VARYING_DEF ?= varying.def.sc
+
+VS_FLAGS += --varyingdef $(VARYING_DEF)
+FS_FLAGS += --varyingdef $(VARYING_DEF)
 # Resolve the common includes used by shaders copied from bgfx examples.
 VS_FLAGS += -i $(BGFX_DIR)/examples/common/
 FS_FLAGS += -i $(BGFX_DIR)/examples/common/
@@ -73,6 +75,6 @@ all:
 	@mv -f .shader-settings.tmp .shader-settings
 endif
 
-$(BIN): $(wildcard $(subst ",,$(SHADERC))) $(wildcard *.sh) makefile varying.def.sc \
+$(BIN): $(wildcard $(subst ",,$(SHADERC))) $(wildcard *.sh) makefile $(VARYING_DEF) \
 	$(wildcard $(BGFX_DIR)/examples/common/*.sh) $(wildcard $(BGFX_DIR)/src/*.sh) \
 	$(BGFX_DIR)/scripts/shader-embeded.mk $(BGFX_DIR)/scripts/tools.mk

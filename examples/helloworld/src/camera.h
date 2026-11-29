@@ -12,6 +12,7 @@
 // Engine Plugins
 #include <device/device.h>
 #include <graphics/graphics.h>
+#include <imgui/imgui.h>
 
 namespace
 {
@@ -100,7 +101,10 @@ namespace
 
 			// Is input enabled
 			const frost::GamepadState& gamepad = _input->gamepad;
-			const bool inputEnabled = _input->focused && gamepad.connected;
+			const ImGuiIO* io = ImGui::GetCurrentContext() ? &ImGui::GetIO() : NULL;
+			const bool captureInput = NULL != io && (io->WantCaptureKeyboard
+				|| (io->NavActive && 0 != (io->ConfigFlags & ImGuiConfigFlags_NavEnableGamepad)));
+			const bool inputEnabled = _input->focused && _input->gameInput && gamepad.connected && !captureInput;
 
 			// Update the active example camera.
 			_cameras.get(_activeCamera->entity,

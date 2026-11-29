@@ -4,6 +4,7 @@
  */
 #include "session.h"
 #include <frost/profiler.h>
+#include <SDL3/SDL.h>
 #include <algorithm>
 
 namespace frost::editor
@@ -243,6 +244,16 @@ namespace frost::editor
 			return state();
 		if (action == "logs")
 			return logs(args.size() > 1 ? std::stoull(arg(1)) : 0);
+		if (action == "textInput")
+		{
+			auto* window = static_cast<SDL_Window*>(world.getResource<DisplayResource>()->window);
+			if (SDL_TextInputActive(window))
+			{
+				// Embedded Windows viewports do not have SDL's top-level keyboard focus.
+				world.getResourceMut<InputResource>()->pendingText += arg(1);
+			}
+			return "{}";
+		}
 		if (action == "cancelCompile") { cancelCompile(); return "{}"; }
 		if (action == "visibility") { setVisible(std::stoull(arg(1)), arg(2) == "true"); return "{}"; }
 		if (action == "cameraSettings")
@@ -439,19 +450,7 @@ namespace frost::editor
 								 world.get<TransformComponent>(gameCamera) && isVisible(world, gameCamera)
 							 ? gameCamera
 							 : editorCamera;
-		if (!playing || !gameMode)
-		{
-			auto* input = world.getResourceMut<InputResource>();
-			input->focused = false;
-			std::memset(input->keys, 0, sizeof(input->keys));
-			std::memset(input->pressed, 0, sizeof(input->pressed));
-			std::memset(input->released, 0, sizeof(input->released));
-			const bool connected = input->gamepad.connected;
-			input->gamepad = {};
-			input->gamepad.connected = connected;
-			input->mouseButtons = 0;
-			input->mouseDeltaX = input->mouseDeltaY = input->wheel = 0;
-		}
+		world.getResourceMut<InputResource>()->gameInput = playing && gameMode;
 	}
 	void Session::beforeRender()
 	{

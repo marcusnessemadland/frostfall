@@ -40,7 +40,7 @@ target_include_directories(editor PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" P
     "${FROST_NETHOST_DIR}"
     "${FROST_DIR}/plugins/graphics/3rdparty/bgfx/bgfx/3rdparty"
     "${FROST_DIR}/plugins/graphics/3rdparty/bgfx/bgfx/examples/common")
-target_link_libraries(editor PUBLIC frost device graphics scene PRIVATE bgfx bx user32 ole32 shell32)
+target_link_libraries(editor PUBLIC frost device graphics scene PRIVATE imgui bgfx bx SDL3::SDL3 user32 ole32 shell32)
 target_compile_definitions(editor PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 if(MSVC)
     target_compile_options(editor PRIVATE /EHsc /utf-8)
@@ -54,7 +54,7 @@ if(FROST_BUILD_EDITOR_TESTS)
         message(FATAL_ERROR "Editor integration tests require the scene, texture, mesh and material compilers.")
     endif()
     add_executable(editor_tests tests/editor.cpp)
-    target_link_libraries(editor_tests PRIVATE editor bgfx SDL3::SDL3)
+    target_link_libraries(editor_tests PRIVATE editor imgui bgfx SDL3::SDL3)
     target_include_directories(editor_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
         "${FROST_DIR}/plugins/graphics/3rdparty/bgfx/bgfx/3rdparty")
     target_compile_definitions(editor_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)

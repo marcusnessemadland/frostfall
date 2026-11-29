@@ -7,6 +7,7 @@
 #define FROST_PLUGIN_DEVICE_H_HEADER_GUARD
 
 #include <frost/error.h>
+#include <string>
 
 /// Display
 namespace frost
@@ -369,7 +370,7 @@ namespace frost
 
 	/// Keyboard, mouse and gamepad state sampled during PreUpdate.
 	///
-	/// @remark Pressed, released, relative motion and wheel values are reset before event pumping.
+	/// @remark Pressed, released, relative motion, wheel and text values are reset before event pumping.
 	///
 	struct InputResource
 	{
@@ -380,8 +381,10 @@ namespace frost
 		bool released[Key::Count] = {};
 
 		uint32_t mouseButtons = 0;
+		uint32_t mousePressed = 0, mouseReleased = 0;
 
 		bool focused = true;
+		bool gameInput = true; //!< Gameplay input allowed; tools still receive device input.
 
 		int32_t mouseX = 0;
 		int32_t mouseY = 0;
@@ -390,6 +393,9 @@ namespace frost
 		int32_t mouseDeltaY = 0;
 
 		int32_t wheel = 0;
+		float wheelX = 0.0f, wheelY = 0.0f; //!< Precise deltas; positive X is right and positive Y is up.
+		std::string text; //!< UTF-8 text entered during this frame.
+		std::string pendingText; //!< Host text input, consumed during the next PreUpdate.
 	};
 
 } // namespace frost

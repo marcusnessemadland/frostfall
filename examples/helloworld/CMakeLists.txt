@@ -4,7 +4,7 @@ file(GLOB_RECURSE HELLOWORLD_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h")
 
 add_executable(helloworld ${HELLOWORLD_SOURCES})
-target_link_libraries(helloworld PRIVATE frost device graphics scene)
+target_link_libraries(helloworld PRIVATE frost device graphics scene imgui)
 target_include_directories(helloworld PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_definitions(helloworld PRIVATE
     FROST_EDITOR=$<BOOL:${FROST_EDITOR}>

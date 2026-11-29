@@ -4,6 +4,7 @@
  */
 #include "session.h"
 #include <frost/profiler.h>
+#include <imgui/imgui.h>
 #include <bgfx/embedded_shader.h>
 #include <debugdraw/vs_debugdraw_lines.bin.h>
 #include <debugdraw/fs_debugdraw_lines.bin.h>
@@ -214,7 +215,8 @@ namespace frost::editor
 	}
 	void Session::initializeOverlay()
 	{
-		overlay.viewId = bgfx::getCaps()->limits.maxViews - 1;
+		// Keep the final view for ImGui, after editor overlays.
+		overlay.viewId = bgfx::getCaps()->limits.maxViews - 2;
 		overlay.layout.begin()
 			.add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
 			.add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
@@ -413,7 +415,9 @@ namespace frost::editor
 		ScreenToClient(window, &point);
 		const POINT previous = lastMouse;
 		lastMouse = point;
-		if ((GetAsyncKeyState(VK_RBUTTON) & 0x8000) == 0 || GetFocus() != window)
+		const bool capture = ImGui::GetCurrentContext() &&
+			(ImGui::GetIO().WantCaptureMouse || ImGui::IsAnyItemActive());
+		if (capture || (GetAsyncKeyState(VK_RBUTTON) & 0x8000) == 0 || GetFocus() != window)
 		{
 			cameraNavigating = false;
 			return;
@@ -481,7 +485,7 @@ namespace frost::editor
 	}
 	void Session::pointerDown(int x, int y, bool control)
 	{
-		if (gameMode)
+		if (gameMode || (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse))
 			return;
 		matrices();
 		dragAxis = -1;

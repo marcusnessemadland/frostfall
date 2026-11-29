@@ -15,6 +15,7 @@ CMakeUserPresets.json
 build/
 plugins/graphics/tools/bin/
 plugins/graphics/shaders/.shader-settings*
+plugins/imgui/shaders/.shader-settings*
 *.TMP
 *.dxvk-cache
 *.log

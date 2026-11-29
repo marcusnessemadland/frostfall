@@ -443,6 +443,10 @@ namespace frost
 			_input->mouseDeltaX = 0;
 			_input->mouseDeltaY = 0;
 			_input->wheel = 0;
+			_input->wheelX = _input->wheelY = 0.0f;
+			_input->mousePressed = _input->mouseReleased = 0;
+			_input->text.swap(_input->pendingText);
+			_input->pendingText.clear();
 
 			bool gamepadsChanged = false;
 			SDL_Event event;
@@ -509,6 +513,11 @@ namespace frost
 
 						break;
 					}
+					case SDL_EVENT_TEXT_INPUT:
+					{
+						if (event.text.windowID == windowId && NULL != event.text.text) { _input->text += event.text.text; }
+						break;
+					}
 					case SDL_EVENT_KEY_DOWN:
 					{
 						const Key::Enum key = toKey(event.key.scancode);
@@ -539,12 +548,16 @@ namespace frost
 					}
 					case SDL_EVENT_MOUSE_BUTTON_DOWN:
 					{
-						_input->mouseButtons |= toMouseButton(event.button.button);
+						const uint32_t button = toMouseButton(event.button.button);
+						_input->mousePressed |= button & ~_input->mouseButtons;
+						_input->mouseButtons |= button;
 						break;
 					}
 					case SDL_EVENT_MOUSE_BUTTON_UP:
 					{
-						_input->mouseButtons &= ~toMouseButton(event.button.button);
+						const uint32_t button = toMouseButton(event.button.button);
+						_input->mouseReleased |= button & _input->mouseButtons;
+						_input->mouseButtons &= ~button;
 						break;
 					}
 					case SDL_EVENT_WINDOW_FOCUS_LOST:
@@ -571,6 +584,8 @@ namespace frost
 					case SDL_EVENT_MOUSE_WHEEL:
 					{
 						_input->wheel += event.wheel.integer_y;
+						_input->wheelX += event.wheel.x;
+						_input->wheelY += event.wheel.y;
 						break;
 					}
 				}

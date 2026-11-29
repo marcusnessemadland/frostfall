@@ -580,15 +580,15 @@ int main(int argc, char** argv)
 			SDL_free(gamepadIds);
 			session.gameMode = false;
 			session.beforeFrame();
-			check(!input->focused && input->gamepad.connected && input->gamepad.leftX == 0,
-				  "Edit mode must suppress controller actions while retaining connection status");
+			check(!input->gameInput && input->focused && input->gamepad.connected,
+				  "Edit mode must gate gameplay while preserving device input for tools");
 			session.gameMode = true;
 			session.play();
 			// No window focus event occurs between suppression and this next sample.
 			app.update(.01);
 			session.beforeFrame();
-			check(input->focused && input->gamepad.connected,
-				  "Game mode must recover input after editor suppression without refocusing");
+			check(input->gameInput && input->focused && input->gamepad.connected,
+				  "Play in game mode must enable gameplay input without refocusing");
 			if (virtualSelected)
 				check(input->gamepad.leftX > .9f, "Game mode did not receive the virtual stick axis");
 			ShowWindow(window, SW_HIDE);

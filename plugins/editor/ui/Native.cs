@@ -11,7 +11,7 @@ internal unsafe struct Bridge
 {
 	public nint Context;
 	public delegate *unmanaged[Cdecl]<nint, byte *, byte *> Request;
-	public delegate *unmanaged[Cdecl]<nint, double, void> Tick;
+	public delegate *unmanaged[Cdecl]<nint, double, uint> Tick;
 	public nint Window;
 }
 
@@ -39,7 +39,7 @@ internal sealed unsafe class Native
 			return document;
 		}
 	}
-	public void Tick(double delta) => bridge.Tick(bridge.Context, delta);
+	public uint Tick(double delta) => bridge.Tick(bridge.Context, delta);
 }
 
 public static class Entry
