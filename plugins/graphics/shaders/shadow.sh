@@ -7,7 +7,7 @@ SAMPLER2D(s_shadowAtlas, 5);
 uniform mat4 u_shadowMatrix[4];
 uniform vec4 u_shadowSplits;
 uniform vec4 u_shadowTexels; // World units per texel, one per cascade.
-uniform vec4 u_shadowParameters; // depth bias, normal bias, blend fraction, filter radius.
+uniform vec4 u_shadowParameters; // world depth bias, normal bias, blend fraction, filter radius.
 uniform vec4 u_shadowInfo; // inverse resolution, shadow distance, enabled for this light, unused.
 uniform vec4 u_shadowDirection;
 uniform mat4 u_sceneView;
@@ -35,7 +35,8 @@ float sampleCascade(vec3 _position, vec3 _normal, int _cascade)
 		: (_cascade == 2 ? u_shadowTexels.z : u_shadowTexels.w));
 	float NoL = saturate(dot(_normal, u_shadowDirection.xyz));
 	float slope = sqrt(max(0.0, 1.0 - NoL * NoL));
-	vec4 shadowPosition = vec4(_position + _normal * (texel * u_shadowParameters.y * slope), 1.0);
+	vec4 shadowPosition = vec4(_position + _normal * (texel * u_shadowParameters.y * slope)
+		+ u_shadowDirection.xyz * u_shadowParameters.x, 1.0);
 	vec4 clip;
 	if (_cascade == 0) { clip = mul(u_shadowMatrix[0], shadowPosition); }
 	else if (_cascade == 1) { clip = mul(u_shadowMatrix[1], shadowPosition); }
@@ -52,7 +53,7 @@ float sampleCascade(vec3 _position, vec3 _normal, int _cascade)
 		for (int xx = -1; xx <= 1; ++xx)
 		{
 			vec2 offset = vec2(float(xx), float(yy)) * u_shadowInfo.x * u_shadowParameters.w;
-			result += step(projected.z - u_shadowParameters.x, shadowDepth(uv + offset, _cascade));
+			result += step(projected.z, shadowDepth(uv + offset, _cascade));
 		}
 	}
 	return result / 9.0;

@@ -164,7 +164,7 @@ namespace frost
 		MeshHandle handle;
 		bool castShadows = true;
 		bool isStatic =
-			true; //!< Cache bounds and local shadows; authored edits invalidate them automatically.
+			true; //!< Fixed world transform at runtime. Prepare once; authored edits rebuild static data.
 
 		FROST_REFLECT(MeshComponent, handle, castShadows, isStatic);
 	};
@@ -267,7 +267,7 @@ namespace frost
 		float splitLambda = 0.7f;
 		float casterDistance = 0.0f; //!< Zero includes the scene caster extent; positive values
 									 //!< explicitly limit upstream reach.
-		float depthBias = 0.002f;
+		float depthBias = 0.05f; //!< World units, independent of the cascade depth range.
 		float normalBias = 1.0f;
 		float blend = 0.1f;
 		float filterRadius = 1.0f;

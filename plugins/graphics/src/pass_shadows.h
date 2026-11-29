@@ -40,11 +40,11 @@ namespace frost
 			destroyTargets(_shadows);
 			const uint64_t flags = BGFX_TEXTURE_RT | BGFX_SAMPLER_MIN_POINT | BGFX_SAMPLER_MAG_POINT
 				| BGFX_SAMPLER_MIP_POINT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
-			// D16 exposes normalized R16 when sampled, without a separate color target.
-			FROST_ASSERT(bgfx::isTextureValid(0, false, 1, bgfx::TextureFormat::D16, flags),
-				"16-bit shadow depth textures are unsupported.");
+			// Float depth preserves small occluders across large scene caster ranges.
+			FROST_ASSERT(bgfx::isTextureValid(0, false, 1, bgfx::TextureFormat::D32F, flags),
+				"32-bit float shadow depth textures are unsupported.");
 			_shadows.atlas = bgfx::createTexture2D(uint16_t(_resolution * 4), _resolution,
-				false, 1, bgfx::TextureFormat::D16, flags);
+				false, 1, bgfx::TextureFormat::D32F, flags);
 			_shadows.target = bgfx::createFrameBuffer(1, &_shadows.atlas, false);
 			bgfx::setName(_shadows.atlas, "Global Shadow");
 			_shadows.resolution = _resolution;
@@ -175,8 +175,27 @@ namespace frost
 				const float y = floor(lightCenter.y / texel + 0.5f) * texel;
 				// Light-view -Z points upstream. Camera split depths bound receivers, never
 				// casters.
-				minZ = _settings->casterDistance > 0.0f ? minZ - _settings->casterDistance
-														: min(minZ, sceneCasters.min.z);
+				if (_settings->casterDistance > 0.0f) { minZ -= _settings->casterDistance; }
+				else
+				{
+					// Bound upstream reach within the cascade's XY footprint. The projected
+					// scene box also contains distant corners outside this footprint.
+					float casterZ = sceneCasters.min.z;
+					const Aabb& casters = _render->casterBounds;
+					if (casters.min.x <= casters.max.x)
+					{
+						for (uint8_t axis = 0; axis < 3; ++axis)
+						{
+							const float z = lightView[axis * 4 + 2];
+							if (abs(z) < 0.000001f) { continue; }
+							const float a = lightView[axis * 4], b = lightView[axis * 4 + 1];
+							const float center = a * x + b * y, extent = radius * (abs(a) + abs(b));
+							const float bound = boundsAxis(z > 0.0f ? casters.min : casters.max, axis);
+							casterZ = max(casterZ, (bound - center + (z > 0.0f ? -extent : extent)) / z);
+						}
+					}
+					minZ = min(minZ, casterZ);
+				}
 				minZ -= texel;
 				maxZ += texel;
 				float projection[16];

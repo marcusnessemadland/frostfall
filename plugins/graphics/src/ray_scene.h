@@ -7,7 +7,6 @@
 #define FROST_GRAPHICS_RAY_SCENE_H
 
 #include "graphics_p.h"
-#include <graphics/ray.h>
 
 namespace frost
 {
@@ -170,7 +169,7 @@ namespace frost
 		bgfx::UniformHandle parameters = BGFX_INVALID_HANDLE,
 							inverseViewProjection = BGFX_INVALID_HANDLE;
 		bgfx::TextureHandle output = BGFX_INVALID_HANDLE;
-		uint32_t prefix = 0, meshRevision = UINT32_MAX, capacity = 0;
+		uint32_t prefix = 0, meshRevision = UINT32_MAX, sceneRevision = UINT32_MAX, capacity = 0;
 		uint16_t width = 0, height = 0;
 		bool ready = false;
 	};
@@ -244,7 +243,13 @@ namespace frost
 		RaySceneResource& _scene, const MeshRenderResource& _render, GraphicsStatsResource& _stats)
 	{
 		const bool assetsChanged = _scene.meshRevision != s_meshContext->revision;
-		if (assetsChanged) { packRayAssets(_scene); }
+		if (bgfx::isValid(_scene.buffer) && !assetsChanged && _scene.sceneRevision == _render.sceneRevision)
+		{
+			_stats.raySceneBytes = uint64_t(_scene.capacity) * sizeof(uint32_t);
+			_scene.ready = true;
+			return;
+		}
+		if (assetsChanged) { packRayAssets(_scene); _scene.uploaded.clear(); }
 		_scene.words.resize(_scene.prefix);
 		for (uint8_t ii = 0; ii < 2; ++ii)
 		{
@@ -333,6 +338,7 @@ namespace frost
 			(size - _scene.prefix) * sizeof(uint32_t));
 		_stats.raySceneBytes = uint64_t(_scene.capacity) * sizeof(uint32_t);
 		_scene.ready = bgfx::isValid(_scene.buffer);
+		_scene.sceneRevision = _render.sceneRevision;
 	}
 
 	// Rays: origin/tMin, direction/tMax, mask/flags/padding (12 words).

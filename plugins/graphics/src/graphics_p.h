@@ -7,6 +7,8 @@
 #define FROST_PLUGIN_GRAPHICS_P_H_HEADER_GUARD
 
 #include <frost/profiler.h>
+#include <frost/thread.h>
+#include <frost/os.h>
 #include <graphics/plugin.h>
 #include <device/device.h>
 
@@ -189,7 +191,7 @@ namespace frost
 		float local[16], parentMatrix[16];
 		const TransformComponent* transform = _world.get<TransformComponent>(_entity);
 		Quaternion rotation = NULL != transform ? normalize(transform->rotation) : Quaternion{ 0, 0, 0, 1 };
-		bool valid = getMeshTransform(local, _world.get<TransformComponent>(_entity));
+		bool valid = getMeshTransform(local, transform);
 		const Entity parent = _world.getParent(_entity);
 		if (_world.contains(parent))
 		{
@@ -288,6 +290,116 @@ namespace frost
 	}
 
 
+	struct MeshBatch
+	{
+		const MeshSection* group;
+		const MaterialRef* material;
+		uint64_t state;
+		uint32_t batch;
+		bool depthOnly;
+	};
+	static int32_t compareMeshBatches(const MeshBatch& _a, const MeshBatch& _b)
+	{
+		if (_a.depthOnly != _b.depthOnly) { return _a.depthOnly ? 1 : -1; }
+		if (_a.group != _b.group) { const uintptr_t a = uintptr_t(_a.group), b = uintptr_t(_b.group); return compareAscending<uintptr_t>(&a, &b); }
+		if (_a.state != _b.state) { return compareAscending<uint64_t>(&_a.state, &_b.state); }
+		return compareAscending<uint32_t>(&_a.batch, &_b.batch);
+	}
+	struct MeshDraw
+	{
+		const float* model;
+		uint32_t key; // Cached batch index followed by three view bits.
+	};
+	struct MeshWorkers
+	{
+#if FROST_CONFIG_SUPPORTS_THREADING
+		struct Worker
+		{
+			Thread thread;
+			Semaphore ready, done;
+			void (*run)(void*, uint32_t, uint32_t, uint32_t) = NULL;
+			void* data = NULL;
+			uint32_t index = 0, begin = 0, end = 0;
+		};
+		Worker workers[3];
+		uint32_t count = 0;
+		static int32_t entry(Thread*, void* _data)
+		{
+			Worker& worker = *static_cast<Worker*>(_data);
+			for (;;)
+			{
+				worker.ready.wait();
+				if (NULL == worker.run) { return 0; }
+				worker.run(worker.data, worker.index, worker.begin, worker.end);
+				worker.done.post();
+			}
+		}
+		void startup(uint32_t _count)
+		{
+			const uint32_t threads = getHardwareThreads();
+			const uint32_t limit = min(3u, min(_count, threads > 2 ? threads - 2 : 0));
+			for (; count < limit; ++count)
+			{
+				workers[count].index = count;
+				if (!workers[count].thread.init(entry, &workers[count], 0, "Graphics worker")) { break; }
+			}
+		}
+		void shutdown()
+		{
+			for (uint32_t ii = 0; ii < count; ++ii) { workers[ii].run = NULL; workers[ii].ready.post(); }
+			for (uint32_t ii = 0; ii < count; ++ii) { workers[ii].thread.shutdown(); }
+			count = 0;
+		}
+#else
+		void startup(uint32_t) {}
+		void shutdown() {}
+#endif
+		template<typename Fn>
+		void run(uint32_t _count, Fn& _fn)
+		{
+#if FROST_CONFIG_SUPPORTS_THREADING
+			if (0 != count && _count >= count + 1)
+			{
+				for (uint32_t ii = 0; ii < count; ++ii)
+				{
+					Worker& worker = workers[ii];
+					worker.data = &_fn;
+					worker.begin = uint32_t(uint64_t(_count) * ii / (count + 1));
+					worker.end = uint32_t(uint64_t(_count) * (ii + 1) / (count + 1));
+					worker.run = [](void* _data, uint32_t _index, uint32_t _begin, uint32_t _end)
+					{ (*static_cast<Fn*>(_data))(_index, _begin, _end); };
+					worker.ready.post();
+				}
+				_fn(count, uint32_t(uint64_t(_count) * count / (count + 1)), _count);
+				for (uint32_t ii = 0; ii < count; ++ii) { workers[ii].done.wait(); }
+				return;
+			}
+#endif
+			_fn(0, 0, _count);
+		}
+	};
+	struct MeshRenderResource;
+	struct MeshDrawResource
+	{
+		MeshDrawResource() = default;
+		MeshDrawResource(MeshDrawResource&& _other)
+			: count(_other.count), fullscreen(_other.fullscreen), workers(_other.workers), render(_other.render)
+		{
+			draws = frost::move(_other.draws);
+			scratch = frost::move(_other.scratch);
+			keys = frost::move(_other.keys);
+			tempKeys = frost::move(_other.tempKeys);
+			for (uint32_t ii = 0; ii < 4; ++ii) { lists[ii] = std::move(_other.lists[ii]); }
+			_other.workers = NULL;
+		}
+		struct List { std::vector<MeshDraw> draws; MeshPassStats stats; } lists[4];
+		DynamicStorageT<MeshDraw> draws, scratch;
+		DynamicStorageT<uint32_t> keys, tempKeys;
+		uint32_t count = 0;
+		bgfx::VertexBufferHandle fullscreen = BGFX_INVALID_HANDLE;
+		MeshWorkers* workers = NULL;
+		const MeshRenderResource* render = NULL;
+	};
 	struct MeshRenderItem
 	{
 		const MeshRef* mesh;
@@ -295,320 +407,273 @@ namespace frost
 		MeshComponent instance;
 		float model[16];
 		Aabb bounds;
-		float nearDepth, farDepth;
-		uint32_t boundsOffset, shadowBoundsOffset;
+		float nearDepth, farDepth, radius;
+		uint32_t batchOffset;
 		uint64_t state;
 		uint16_t lod;
 		bool visible;
 	};
 	struct MeshInstanceState
 	{
-		uint32_t generation = UINT32_MAX, boundsOffset = 0;
+		uint32_t boundsOffset = 0, renderIndex = 0, generation = UINT32_MAX;
 		uint16_t mesh = kInvalidHandle, lod = 0;
-		bool cached = false, isStatic = false, castShadows = false;
-		uint32_t seen = 0, renderIndex = 0, assetRevision = 0;
-		float model[16];
-		Aabb bounds;
-		float radius = 0;
-		uint64_t state = 0;
 	};
 	struct MeshRenderResource
 	{
 		MeshRenderResource() = default;
-		MeshRenderResource(MeshRenderResource&& _other) : count(_other.count), numBounds(_other.numBounds), numStaticBounds(_other.numStaticBounds), revision(_other.revision), dynamicCasters(_other.dynamicCasters)
+		MeshRenderResource(MeshRenderResource&& _other)
+			: count(_other.count), numStatic(_other.numStatic), numBounds(_other.numBounds), numStaticBounds(_other.numStaticBounds),
+			  revision(_other.revision), meshRevision(_other.meshRevision), dynamicCasters(_other.dynamicCasters), rebuild(_other.rebuild),
+			  casterBounds(_other.casterBounds), staticCasterBounds(_other.staticCasterBounds)
 		{
-			items = frost::move(_other.items);
-			lods = frost::move(_other.lods);
-			bounds = frost::move(_other.bounds);
-			staticBounds = frost::move(_other.staticBounds);
-			for (uint8_t ii = 0; ii < 2; ++ii)
-			{
-				trees[ii] = std::move(_other.trees[ii]);
-				inputs[ii] = std::move(_other.inputs[ii]);
-			}
-			visible = std::move(_other.visible);
-			changes = std::move(_other.changes);
-			frame = _other.frame;
-			compact = _other.compact;
-			casterBounds = _other.casterBounds;
+			items = frost::move(_other.items); lods = frost::move(_other.lods);
+			bounds = frost::move(_other.bounds); staticBounds = frost::move(_other.staticBounds);
+			for (uint8_t ii = 0; ii < 2; ++ii) { trees[ii] = std::move(_other.trees[ii]); inputs[ii] = std::move(_other.inputs[ii]); }
+			visible = std::move(_other.visible); dynamic = std::move(_other.dynamic);
+			changes = std::move(_other.changes); sceneRevision = _other.sceneRevision;
+			batches = std::move(_other.batches); batchIds = std::move(_other.batchIds); batchOffsets = std::move(_other.batchOffsets);
 		}
 		Bvh trees[2]; // Static, dynamic. Leaves refer to entity-indexed instance state.
 		std::vector<BvhPrimitive> inputs[2];
-		std::vector<uint32_t> visible;
-		std::vector<Aabb> changes; // Old and new bounds of changed static casters.
-		Aabb casterBounds = emptyBounds();
-		uint32_t frame = 0;
-		bool compact = false;
+		std::vector<uint32_t> visible, batchIds, batchOffsets;
+		std::vector<Entity> dynamic;
+		std::vector<Aabb> changes;
+		std::vector<MeshBatch> batches;
 		DynamicStorageT<MeshRenderItem> items;
 		DynamicStorageT<MeshInstanceState> lods;
 		DynamicStorageT<Aabb> bounds, staticBounds;
-		uint32_t count = 0, numBounds = 0, numStaticBounds = 0, revision = UINT32_MAX, dynamicCasters = 0;
+		uint32_t count = 0, numStatic = 0, numBounds = 0, numStaticBounds = 0;
+		uint32_t revision = UINT32_MAX, meshRevision = UINT32_MAX, dynamicCasters = 0;
+		uint32_t sceneRevision = 0;
+		bool rebuild = true;
+		Aabb casterBounds = emptyBounds(), staticCasterBounds = emptyBounds();
 	};
+	static void prepareMeshBatches(MeshRenderResource& _render)
+	{
+		std::vector<MeshBatch> source;
+		_render.batchOffsets.assign(s_meshContext->handles->getMaxHandles(), UINT32_MAX);
+		for (uint16_t ii = 0; ii < s_meshContext->handles->getNumHandles(); ++ii)
+		{
+			const uint16_t handle = s_meshContext->handles->getHandleAt(ii);
+			const MeshRef& mesh = s_meshContext->refs[handle];
+			_render.batchOffsets[handle] = uint32_t(source.size());
+			for (uint16_t level = 0; level < mesh.numLods; ++level)
+			{
+				const MeshLod& lod = mesh.lods[level];
+				for (uint32_t group = 0; group < lod.numSections; ++group)
+				{
+					const MeshSection& section = lod.sections[group];
+					const MaterialRef& material = getMeshMaterial(mesh, section.materialSlot);
+					for (uint8_t depth = 0; depth < 2; ++depth)
+					{
+						for (uint8_t mirrored = 0; mirrored < 2; ++mirrored)
+						{
+							const MaterialRef* binding = depth && !material.masked ? NULL : &material;
+							source.push_back({ &section, binding,
+								material.state | (mirrored ? BGFX_STATE_FRONT_CCW : 0),
+								NULL == binding ? 0 : (depth ? material.shadowBatch : material.batch), 0 != depth });
+						}
+					}
+				}
+			}
+		}
+		std::vector<uint32_t> order(source.size());
+		for (uint32_t ii = 0; ii < order.size(); ++ii) { order[ii] = ii; }
+		std::ranges::sort(order, [&](uint32_t _a, uint32_t _b) { return compareMeshBatches(source[_a], source[_b]) < 0; });
+		_render.batches.clear();
+		_render.batchIds.resize(source.size());
+		for (uint32_t index : order)
+		{
+			if (_render.batches.empty() || 0 != compareMeshBatches(_render.batches.back(), source[index]))
+			{ _render.batches.push_back(source[index]); }
+			_render.batchIds[index] = uint32_t(_render.batches.size() - 1);
+		}
+	}
+	static uint32_t meshBounds(MeshRenderResource& _render, MeshRenderItem& _item, uint16_t _lod)
+	{
+		const uint32_t offset = _render.lods.getPtr(_item.entity.idx)->boundsOffset + _item.mesh->lods[_lod].boundsOffset;
+		if (!_item.instance.isStatic)
+		{
+			const MeshLod& lod = _item.mesh->lods[_lod];
+			for (uint32_t ii = 0; ii < lod.numSections; ++ii)
+			{ *_render.bounds.getPtr(offset + ii) = transformBounds(lod.sections[ii].bounds, _item.model); }
+		}
+		return offset;
+	}
 	struct MeshRenderSystem
 	{
 		static void startup(World& _world, ResMutT<MeshRenderResource> _render)
 		{
 			FROST_PROFILER_SCOPE("MeshRenderSystem::startup", 0xff66aadd);
-
-			_render->items.setAllocator(_world.getAllocator());
-			_render->lods.setAllocator(_world.getAllocator());
-			_render->bounds.setAllocator(_world.getAllocator());
-			_render->staticBounds.setAllocator(_world.getAllocator());
+			_render->items.setAllocator(_world.getAllocator()); _render->lods.setAllocator(_world.getAllocator());
+			_render->bounds.setAllocator(_world.getAllocator()); _render->staticBounds.setAllocator(_world.getAllocator());
+			_world.setComponentHook<MeshComponent>([](World& _world, Entity, EcsLifecycle::Enum _event, void*)
+			{
+				if (_event == EcsLifecycle::Insert || _event == EcsLifecycle::Remove || _event == EcsLifecycle::Despawn)
+				{
+					_world.getResourceMut<MeshRenderResource>()->rebuild = true;
+					++_world.getResourceMut<LocalShadowResource>()->revision;
+				}
+			});
 		}
 		static void update(World& _world, ResT<RenderFrame> _frame, ResT<GraphicsSettings> _settings,
 			QueryT<Entity, const MeshComponent&> _meshes, ResMutT<TransformResource> _transforms,
-			ResMutT<MeshRenderResource> _render, ResMutT<GraphicsStatsResource> _stats, ResT<LocalShadowResource> _shadows)
+			ResMutT<MeshRenderResource> _render, ResMutT<GraphicsStatsResource> _stats, ResT<LocalShadowResource> _shadows,
+			ResMutT<MeshDrawResource> _draws)
 		{
 			FROST_PROFILER_SCOPE("MeshRenderSystem::update", 0xff66aadd);
 
+			MeshRenderResource& render = *_render;
+			TransformResource& transforms = *_transforms;
+			GraphicsStatsResource& stats = *_stats;
+			const RenderFrame& frame = *_frame;
+			const GraphicsSettings& settings = *_settings;
 			const int64_t begin = getHPCounter();
-			++_render->frame;
-			_render->visible.clear();
-			_render->changes.clear();
-			_render->inputs[0].clear();
-			_render->inputs[1].clear();
-			_render->casterBounds = emptyBounds();
-			if (_render->compact || _render->revision != _shadows->revision)
+			stats = GraphicsStatsResource{};
+			render.visible.clear(); render.changes.clear();
+			const bool rebuild = render.rebuild || render.revision != _shadows->revision || render.meshRevision != s_meshContext->revision;
+			const auto prepare = [&](Entity _entity, const MeshComponent& _instance)
 			{
-				_render->revision = _shadows->revision; _render->numStaticBounds = 0;
-				for (uint32_t ii = 0; ii < _render->lods.getCapacity(); ++ii) { _render->lods.getPtr(ii)->cached = false; }
-			}
-			_render->compact = false;
-			_render->count = _render->numBounds = _render->dynamicCasters = 0;
-			*_stats = GraphicsStatsResource{};
-			_stats->sharedGeometries = s_meshContext->numGeometries;
-			_stats->meshBvhBytes = s_meshContext->bvhBytes;
-			_meshes.each([&](Entity _entity, const MeshComponent& _instance)
-			{
-				if (!isVisible(_world, _entity)) return;
-				if (_render->count == _render->items.getCapacity()) { _render->items.setCapacity(max(128u, _render->count * 2), _render->count); }
-				MeshRenderItem& item = *_render->items.getPtr(_render->count);
-				if (_entity.idx >= _render->lods.getCapacity())
-				{
-					const uint32_t previous = _render->lods.getCapacity();
-					_render->lods.setCapacity(max(_entity.idx + 1, max(128u, previous * 2)), previous);
-					for (uint32_t ii = previous; ii < _render->lods.getCapacity(); ++ii) { FROST_PLACEMENT_NEW(_render->lods.getPtr(ii), MeshInstanceState)(); }
-				}
-				MeshInstanceState& state = *_render->lods.getPtr(_entity.idx);
+				if (!isVisible(_world, _entity)) { return; }
 				const MeshRef* mesh = getMeshRef(_instance.handle);
 				float model[16];
-				if (NULL == mesh || !worldTransform(model, _world, _entity, *_transforms))
+				if (NULL == mesh || !worldTransform(model, _world, _entity, transforms)) { return; }
+				for (float value : model) { if (!isFinite(value)) { return; } }
+				const Aabb bounds = transformBounds(mesh->geometry->bounds, model);
+				if (!isFinite(boundsArea(bounds))) { return; }
+				if (render.count == render.items.getCapacity()) { render.items.setCapacity(max(128u, render.count * 2), render.count); }
+				if (_entity.idx >= render.lods.getCapacity())
 				{
-					return;
+					const uint32_t previous = render.lods.getCapacity();
+					render.lods.setCapacity(max(_entity.idx + 1, max(128u, previous * 2)), previous);
+					for (uint32_t ii = previous; ii < render.lods.getCapacity(); ++ii) { FROST_PLACEMENT_NEW(render.lods.getPtr(ii), MeshInstanceState)(); }
 				}
-				bool finite = true;
-				for (float value : model) { finite &= isFinite(value); }
-				if (!finite) { return; }
-				const bool replaced = state.generation != _entity.generation ||
-					state.mesh != _instance.handle.idx || state.assetRevision != mesh->revision;
-				const bool changed = replaced || 0 == state.seen ||
-					state.isStatic != _instance.isStatic ||
-					state.castShadows != _instance.castShadows ||
-					0 != memCmp(state.model, model, sizeof(model));
-				Aabb bounds;
-				if (changed)
+				MeshInstanceState& state = *render.lods.getPtr(_entity.idx);
+				if (state.generation != _entity.generation || state.mesh != _instance.handle.idx) { state.lod = 0; }
+				state.generation = _entity.generation; state.mesh = _instance.handle.idx;
+				MeshRenderItem& item = *render.items.getPtr(render.count);
+				item = {};
+				item.lod = min(state.lod, uint16_t(mesh->numLods - 1));
+				item.entity = _entity; item.instance = _instance; item.mesh = mesh;
+				memCopy(item.model, model, sizeof(model));
+				item.bounds = bounds; item.radius = length(getExtents(bounds));
+				item.batchOffset = render.batchOffsets[_instance.handle.idx];
+				const Vec3 x = { model[0], model[1], model[2] }, y = { model[4], model[5], model[6] }, z = { model[8], model[9], model[10] };
+				item.state = dot(cross(x, y), z) < 0.0f ? BGFX_STATE_FRONT_CCW : 0;
+				state.renderIndex = render.count++;
+				uint32_t& numBounds = _instance.isStatic ? render.numStaticBounds : render.numBounds;
+				auto& storage = _instance.isStatic ? render.staticBounds : render.bounds;
+				state.boundsOffset = numBounds;
+				for (uint16_t level = 0; level < mesh->numLods; ++level) { numBounds += mesh->lods[level].numSections; }
+				if (numBounds > storage.getCapacity()) { storage.setCapacity(max(numBounds, max(128u, storage.getCapacity() * 2)), state.boundsOffset); }
+				if (_instance.isStatic)
 				{
-					bounds = transformBounds(mesh->geometry->bounds, model);
-					const Vec3 center = getCenter(bounds);
-					if (!isFinite(boundsArea(bounds))) { return; }
-					for (uint8_t axis = 0; axis < 3; ++axis)
-					{
-						if (!isFinite(boundsAxis(center, axis))
-							|| !isFinite(boundsAxis(bounds.min, axis))
-							|| !isFinite(boundsAxis(bounds.max, axis))) { return; }
-					}
-				}
-				if (changed && 0 != state.seen && state.isStatic && state.castShadows)
-				{
-					_render->changes.push_back(state.bounds);
-				}
-				if (state.cached && (replaced || !_instance.isStatic)) { _render->compact = true; }
-				if (replaced)
-				{
-					state.cached = false;
-					state.lod = 0;
-				}
-				item.mesh = mesh;
-				item.instance = _instance;
-				item.entity = _entity;
-				state.generation = _entity.generation;
-				state.mesh = _instance.handle.idx;
-				state.assetRevision = mesh->revision;
-				if (changed)
-				{
-					memCopy(state.model, model, sizeof(model));
-					state.bounds = bounds;
-					state.radius = length(getExtents(state.bounds));
-					const Vec3 x = { model[0], model[1], model[2] },
-							   y = { model[4], model[5], model[6] },
-							   z = { model[8], model[9], model[10] };
-					state.state = dot(cross(x, y), z) < 0.0f ? BGFX_STATE_FRONT_CCW : 0;
-					if (_instance.isStatic && _instance.castShadows)
-					{
-						_render->changes.push_back(state.bounds);
-					}
-				}
-				if (_instance.isStatic && (changed || !state.cached))
-				{
-					const bool allocate = !state.cached || !state.isStatic;
-					if (allocate) { state.boundsOffset = _render->numStaticBounds; }
 					uint32_t offset = state.boundsOffset;
 					for (uint16_t level = 0; level < mesh->numLods; ++level)
 					{
 						const MeshLod& lod = mesh->lods[level];
-						const uint32_t required = offset + lod.numSections;
-						if (required > _render->staticBounds.getCapacity())
-						{
-							_render->staticBounds.setCapacity(
-								max(required, max(128u, _render->numStaticBounds * 2)),
-								_render->numStaticBounds);
-						}
-						for (uint32_t ii = 0; ii < lod.numSections; ++ii)
-						{
-							*_render->staticBounds.getPtr(offset++) =
-								transformBounds(lod.sections[ii].bounds, model);
-						}
+						for (uint32_t ii = 0; ii < lod.numSections; ++ii) { *storage.getPtr(offset++) = transformBounds(lod.sections[ii].bounds, model); }
 					}
-					if (allocate) { _render->numStaticBounds = offset; }
 				}
-				state.cached = _instance.isStatic;
-				state.isStatic = _instance.isStatic;
-				state.castShadows = _instance.castShadows;
-				state.seen = _render->frame;
-				state.renderIndex = _render->count;
-				_render->inputs[_instance.isStatic ? 0 : 1].push_back(
-					{ state.bounds, _entity.idx, _instance.castShadows ? 3u : 1u });
+				const uint16_t shadowLod = settings.lods ? mesh->numLods - 1 : 0;
+				meshBounds(render, item, shadowLod);
+				render.inputs[_instance.isStatic ? 0 : 1].push_back({ bounds, _entity.idx, _instance.castShadows ? 3u : 1u });
 				if (_instance.castShadows)
 				{
-					_render->casterBounds = unionBounds(_render->casterBounds, state.bounds);
+					render.casterBounds = unionBounds(render.casterBounds, bounds);
+					if (!_instance.isStatic) { ++render.dynamicCasters; }
 				}
-
-				memCopy(item.model, state.model, sizeof(item.model)); item.bounds = state.bounds; item.state = state.state;
-				item.visible = false;
-				const Aabb viewBounds = transformBounds(item.bounds, _frame->view);
-				item.nearDepth = viewBounds.min.z; item.farDepth = viewBounds.max.z;
-				state.lod = min(state.lod, uint16_t(mesh->numLods - 1));
-				if (!_settings->lods) { state.lod = 0; }
-				else
-				{
-					float pixels = state.radius * abs(_frame->projection[5]) * float(_frame->height);
-					if (_frame->cameraPosition[3] < 0.5f) { pixels /= max(0.001f, item.nearDepth); }
-					const float threshold = max(1.0f, _settings->lodPixels);
-					while (state.lod + 1 < mesh->numLods && pixels < threshold * exp2(-float(state.lod)) * 0.85f) { ++state.lod; }
-					while (state.lod > 0 && pixels > threshold * exp2(1.0f - float(state.lod)) * 1.15f) { --state.lod; }
-				}
-				item.lod = state.lod;
-				const auto appendBounds = [&](uint16_t _lod)
-				{
-					if (_instance.isStatic)
-					{
-						return state.boundsOffset + mesh->lods[_lod].boundsOffset;
-					}
-					const uint32_t offset = _render->numBounds;
-					const MeshLod& lod = mesh->lods[_lod];
-					const uint32_t required = offset + lod.numSections;
-					if (required > _render->bounds.getCapacity()) { _render->bounds.setCapacity(max(required, max(128u, _render->numBounds * 2)), _render->numBounds); }
-					for (uint32_t group = 0; group < lod.numSections; ++group)
-					{
-						*_render->bounds.getPtr(_render->numBounds++) = transformBounds(lod.sections[group].bounds, item.model);
-					}
-					return offset;
-				};
-				item.boundsOffset = appendBounds(item.lod);
-				const uint16_t shadowLod = _settings->lods ? mesh->numLods - 1 : 0;
-				item.shadowBoundsOffset = item.boundsOffset;
-				if (_instance.castShadows && shadowLod != item.lod) { item.shadowBoundsOffset = appendBounds(shadowLod); }
-				if (!_instance.isStatic && _instance.castShadows) { ++_render->dynamicCasters; }
-				++_render->count;
-				++_stats->meshes;
-
-			});
-			for (uint32_t ii = 0; ii < _render->lods.getCapacity(); ++ii)
+			};
+			if (rebuild)
 			{
-				MeshInstanceState& state = *_render->lods.getPtr(ii);
-				if (0 == state.seen || state.seen == _render->frame) { continue; }
-				if (state.isStatic)
+				FROST_PROFILER_SCOPE("Prepare static meshes", 0xff66aadd);
+				render.changes.push_back(render.staticCasterBounds);
+				prepareMeshBatches(render);
+				render.count = render.numBounds = render.numStaticBounds = 0;
+				render.inputs[0].clear(); render.dynamic.clear();
+				render.casterBounds = emptyBounds();
+				_meshes.each([&](Entity _entity, const MeshComponent& _instance)
 				{
-					_render->compact = true;
-					if (state.castShadows) { _render->changes.push_back(state.bounds); }
-				}
-				state.seen = 0;
-				state.cached = false;
+					if (_instance.isStatic) { prepare(_entity, _instance); }
+					else { render.dynamic.push_back(_entity); }
+				});
+				render.numStatic = render.count;
+				render.staticCasterBounds = render.casterBounds;
+				render.changes.push_back(render.staticCasterBounds);
+				render.revision = _shadows->revision; render.meshRevision = s_meshContext->revision;
+				render.rebuild = false;
+			}
+			if (rebuild || !render.dynamic.empty()) { ++render.sceneRevision; }
+			render.count = render.numStatic; render.numBounds = render.dynamicCasters = 0;
+			render.casterBounds = render.staticCasterBounds;
+			render.inputs[1].clear();
+			const uint32_t meshPool = EcsAccess::pool(_world, getEcsType<MeshComponent>());
+			for (Entity entity : render.dynamic)
+			{
+				const auto* instance = static_cast<const MeshComponent*>(EcsAccess::component(_world, meshPool, entity));
+				if (NULL != instance) { prepare(entity, *instance); }
 			}
 			for (uint8_t ii = 0; ii < 2; ++ii)
 			{
-				Bvh& tree = _render->trees[ii];
+				Bvh& tree = render.trees[ii];
 				const uint32_t builds = tree.builds, refits = tree.refits;
 				const int64_t buildTicks = tree.buildTicks, refitTicks = tree.refitTicks;
-				updateBvh(tree, _render->inputs[ii]);
-				_stats->bvhBuildMs +=
-					double(tree.buildTicks - buildTicks) * 1000.0 / double(getHPFrequency());
-				_stats->bvhRefitMs +=
-					double(tree.refitTicks - refitTicks) * 1000.0 / double(getHPFrequency());
-				_stats->bvhBuilds += tree.builds - builds;
-				_stats->bvhRefits += tree.refits - refits;
-				_stats->bvhNodes += uint32_t(tree.nodes.size());
-				_stats->bvhBytes += uint64_t(tree.nodes.capacity()) * sizeof(BvhNode) +
-					uint64_t(tree.primitives.capacity()) * sizeof(BvhPrimitive) +
+				if (0 != ii || rebuild) { updateBvh(tree, render.inputs[ii]); }
+				stats.bvhBuildMs += double(tree.buildTicks - buildTicks) * 1000.0 / double(getHPFrequency());
+				stats.bvhRefitMs += double(tree.refitTicks - refitTicks) * 1000.0 / double(getHPFrequency());
+				stats.bvhBuilds += tree.builds - builds; stats.bvhRefits += tree.refits - refits;
+				stats.bvhNodes += uint32_t(tree.nodes.size());
+				stats.bvhBytes += uint64_t(tree.nodes.capacity()) * sizeof(BvhNode) + uint64_t(tree.primitives.capacity()) * sizeof(BvhPrimitive) +
 					uint64_t(tree.slots.capacity() + tree.masks.capacity()) * sizeof(uint32_t);
 				const auto visible = [&](const BvhPrimitive& _primitive)
 				{
-					MeshRenderItem& item =
-						*_render->items.getPtr(_render->lods.getPtr(_primitive.id)->renderIndex);
-					item.visible = visibleBounds(item.bounds, _frame->frustum);
-					if (item.visible)
-					{
-						_render->visible.push_back(
-							_render->lods.getPtr(_primitive.id)->renderIndex);
-					}
+					const uint32_t index = render.lods.getPtr(_primitive.id)->renderIndex;
+					if (!settings.frustumCulling || visibleBounds(render.items.getPtr(index)->bounds, frame.frustum))
+					{ render.visible.push_back(index); }
 					return false;
 				};
-				if (_settings->bvhCulling)
-				{
-					visitBvh(
-						tree, [&](const Aabb& _bounds, uint32_t)
-						{ return visibleBounds(_bounds, _frame->frustum); }, visible);
-				}
-				else {
-					for (const BvhPrimitive& primitive : _render->inputs[ii])
-					{
-						visible(primitive);
-					}
-				}
+				if (settings.bvhCulling && settings.frustumCulling)
+				{ visitBvh(tree, [&](const Aabb& _bounds, uint32_t) { return visibleBounds(_bounds, frame.frustum); }, visible); }
+				else { for (const BvhPrimitive& primitive : tree.primitives) { visible(primitive); } }
 			}
-			_stats->visibleMeshes = uint32_t(_render->visible.size());
-			_stats->spatialUpdateMs =
-				double(getHPCounter() - begin) * 1000.0 / double(getHPFrequency());
+			auto view = [&](uint32_t, uint32_t _begin, uint32_t _end)
+			{
+				for (uint32_t ii = _begin; ii < _end; ++ii)
+				{
+					MeshRenderItem& item = *render.items.getPtr(render.visible[ii]);
+					item.visible = true;
+					const Aabb bounds = transformBounds(item.bounds, frame.view);
+					item.nearDepth = bounds.min.z; item.farDepth = bounds.max.z;
+					if (!settings.lods) { item.lod = 0; }
+					else
+					{
+						float pixels = item.radius * abs(frame.projection[5]) * float(frame.height);
+						if (frame.cameraPosition[3] < 0.5f) { pixels /= max(0.001f, item.nearDepth); }
+						const float threshold = max(1.0f, settings.lodPixels);
+						while (item.lod + 1 < item.mesh->numLods && pixels < threshold * ldexp(0.85f, -int(item.lod))) { ++item.lod; }
+						while (item.lod > 0 && pixels > threshold * ldexp(1.15f, 1 - int(item.lod))) { --item.lod; }
+					}
+					meshBounds(render, item, item.lod);
+					render.lods.getPtr(item.entity.idx)->lod = item.lod;
+				}
+			};
+			if (render.visible.size() >= 1024) { _draws->workers->run(uint32_t(render.visible.size()), view); }
+			else { view(0, 0, uint32_t(render.visible.size())); }
+			stats.meshes = render.count; stats.visibleMeshes = uint32_t(render.visible.size());
+			stats.sharedGeometries = s_meshContext->numGeometries; stats.meshBvhBytes = s_meshContext->bvhBytes;
+			stats.spatialUpdateMs = double(getHPCounter() - begin) * 1000.0 / double(getHPFrequency());
 		}
 	};
 
-	struct MeshDraw
-	{
-		const MeshSection* group;
-		const MaterialRef* material;
-		const float* model;
-		uint64_t state;
-		uint32_t batch;
-		uint8_t view;
-	};
-	struct MeshDrawResource
-	{
-		MeshDrawResource() = default;
-		MeshDrawResource(MeshDrawResource&& _other)
-			: count(_other.count), fullscreen(_other.fullscreen)
-		{
-			draws = frost::move(_other.draws);
-		}
-		DynamicStorageT<MeshDraw> draws;
-		uint32_t count = 0;
-		bgfx::VertexBufferHandle fullscreen = BGFX_INVALID_HANDLE;
-	};
 	struct MeshDrawSystem
 	{
-		static void startup(World& _world, ResMutT<MeshDrawResource> _draws)
+		static void startup(World& _world, ResMutT<MeshDrawResource> _draws, ResT<GraphicsDesc> _desc)
 		{
 			FROST_PROFILER_SCOPE("MeshDrawSystem::startup", 0xff66aadd);
-			_draws->draws.setAllocator(_world.getAllocator());
+			_draws->draws.setAllocator(_world.getAllocator()); _draws->scratch.setAllocator(_world.getAllocator());
+			_draws->keys.setAllocator(_world.getAllocator()); _draws->tempKeys.setAllocator(_world.getAllocator());
+			_draws->workers = FROST_NEW(_world.getAllocator(), MeshWorkers)();
+			_draws->workers->startup(_desc->workerThreads);
 			bgfx::setPaletteColor(0, UINT32_C(0x00000000));
 			struct Vertex { float x, y, z, u, v; };
 			Vertex vertices[] = { { -1, 1, 0, 0, 0 }, { 3, 1, 0, 2, 0 }, { -1, -3, 0, 0, 2 } };
@@ -618,7 +683,13 @@ namespace frost
 				.add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float).end();
 			_draws->fullscreen = bgfx::createVertexBuffer(bgfx::copy(vertices, sizeof(vertices)), layout);
 		}
-		static void shutdown(ResMutT<MeshDrawResource> _draws) { bgfx::destroy(_draws->fullscreen); }
+		static void shutdown(World& _world, ResMutT<MeshDrawResource> _draws)
+		{
+			_draws->workers->shutdown();
+			deleteObject(_world.getAllocator(), _draws->workers); _draws->workers = NULL;
+			_world.setComponentHook<MeshComponent>(NULL);
+			bgfx::destroy(_draws->fullscreen);
+		}
 	};
 	static void fullscreenTriangle(const MeshDrawResource& _draws) { bgfx::setVertexBuffer(0, _draws.fullscreen); }
 	enum class ShadowCasters { All, Static, Dynamic };
@@ -645,130 +716,132 @@ namespace frost
 		const MeshView* _views, uint8_t _numViews, const GraphicsSettings& _settings, MeshPassStats& _stats)
 	{
 		FROST_PROFILER_SCOPE("gatherMeshes", 0xff66aadd);
-
-		_draws.count = 0;
-		const auto gather = [&](uint32_t _index, uint8_t _viewsMask, uint8_t _insideMask)
+		_draws.render = &_render;
+		for (auto& list : _draws.lists) { list.draws.clear(); list.stats = {}; }
+		uint8_t active = 0;
+		for (uint8_t ii = 0; ii < _numViews; ++ii) { if (_views[ii].enabled) { active |= uint8_t(1 << ii); } }
+		struct Entry { uint32_t node; uint8_t active, inside, tree; };
+		Entry roots[16];
+		uint32_t numRoots = 0;
+		const bool camera = !_pass.depthOnly && _settings.frustumCulling;
+		const bool bvh = !camera && _settings.bvhCulling && _settings.frustumCulling;
+		if (bvh && 0 != active)
 		{
-			const MeshRenderItem& item = *_render.items.getPtr(_index);
-			if (_pass.depthOnly &&
-				(!item.instance.castShadows ||
-					(_pass.casters == ShadowCasters::Static && !item.instance.isStatic) ||
-					(_pass.casters == ShadowCasters::Dynamic && item.instance.isStatic)))
+			for (uint8_t ii = 0; ii < 2; ++ii)
 			{
+				if ((_pass.casters == ShadowCasters::Static && ii == 1) || (_pass.casters == ShadowCasters::Dynamic && ii == 0)) { continue; }
+				if (!_render.trees[ii].nodes.empty()) { roots[numRoots++] = { 0, active, 0, ii }; }
+			}
+			// Independent subtrees share immutable scene data and write separate draw lists.
+			for (uint8_t depth = 0; depth < 3; ++depth)
+			{
+				const uint32_t count = numRoots;
+				for (uint32_t ii = 0; ii < count; ++ii)
+				{
+					const BvhNode& node = _render.trees[roots[ii].tree].nodes[roots[ii].node];
+					if (0 == node.count)
+					{
+						roots[numRoots] = roots[ii]; roots[numRoots++].node = node.first + 1;
+						roots[ii].node = node.first;
+					}
+				}
+			}
+		}
+		auto work = [&](uint32_t _worker, uint32_t _begin, uint32_t _end)
+		{
+			auto& list = _draws.lists[_worker];
+			MeshPassStats& stats = list.stats;
+			const auto gather = [&](uint32_t _index, uint8_t _viewsMask, uint8_t _insideMask)
+			{
+				const MeshRenderItem& item = *_render.items.getPtr(_index);
+				if (_pass.depthOnly && (!item.instance.castShadows ||
+					(_pass.casters == ShadowCasters::Static && !item.instance.isStatic) ||
+					(_pass.casters == ShadowCasters::Dynamic && item.instance.isStatic))) { return; }
+				++stats.meshesTested;
+				const uint16_t lodIndex = _pass.depthOnly ? (_settings.lods ? item.mesh->numLods - 1 : 0) : item.lod;
+				const MeshLod& lod = item.mesh->lods[lodIndex];
+				const uint32_t boundsOffset = _render.lods.getPtr(item.entity.idx)->boundsOffset + lod.boundsOffset;
+				uint8_t visibleViews = 0;
+				for (uint8_t ii = 0; ii < _numViews; ++ii)
+				{
+					if (0 == (_viewsMask & (1 << ii))) { continue; }
+					const MeshView& view = _views[ii];
+					if (_settings.frustumCulling && 0 == (_insideMask & (1 << ii)) &&
+						((NULL != view.frustum && !visibleBounds(item.bounds, view.frustum)) ||
+						 (NULL != view.bounds && !overlap(item.bounds, *view.bounds))))
+					{ stats.culled += lod.numSections; continue; }
+					visibleViews |= uint8_t(1 << ii);
+				}
+				if (0 == visibleViews) { return; }
+				++stats.candidates;
+				for (uint32_t group = 0; group < lod.numSections; ++group)
+				{
+					const Aabb& bounds = *(item.instance.isStatic ? _render.staticBounds : _render.bounds).getPtr(boundsOffset + group);
+					const uint32_t batch = _render.batchIds[item.batchOffset + (lod.boundsOffset + group) * 4 +
+						(_pass.depthOnly ? 2 : 0) + (item.state ? 1 : 0)];
+					for (uint8_t ii = 0; ii < _numViews; ++ii)
+					{
+						if (0 == (visibleViews & (1 << ii))) { continue; }
+						const MeshView& view = _views[ii];
+						if (_settings.frustumCulling && 0 == (_insideMask & (1 << ii)) &&
+							((NULL != view.frustum && !visibleBounds(bounds, view.frustum)) ||
+							 (NULL != view.bounds && !overlap(bounds, *view.bounds))))
+						{ ++stats.culled; continue; }
+						list.draws.push_back({ item.model, (batch << 3) | ii });
+					}
+				}
+			};
+			if (!bvh)
+			{
+				for (uint32_t ii = _begin; ii < _end; ++ii) { gather(camera ? _render.visible[ii] : ii, active, 0); }
 				return;
 			}
-			++_stats.meshesTested;
-			const uint16_t lodIndex = _pass.depthOnly ? (_settings.lods ? item.mesh->numLods - 1 : 0) : item.lod;
-			const MeshLod& lod = item.mesh->lods[lodIndex];
-			const uint32_t boundsOffset = _pass.depthOnly ? item.shadowBoundsOffset : item.boundsOffset;
-			uint8_t visibleViews = 0;
-			for (uint8_t viewIndex = 0; viewIndex < _numViews; ++viewIndex)
+			for (uint32_t root = _begin; root < _end; ++root)
 			{
-				if (0 == (_viewsMask & (1 << viewIndex))) { continue; }
-				const MeshView& view = _views[viewIndex];
-				if (_settings.frustumCulling && 0 == (_insideMask & (1 << viewIndex)) &&
-					((NULL != view.frustum && !visibleBounds(item.bounds, view.frustum)) ||
-						(NULL != view.bounds && !overlap(item.bounds, *view.bounds))))
+				const Bvh& tree = _render.trees[roots[root].tree];
+				Entry stack[64] = { roots[root] };
+				uint32_t count = 1;
+				while (0 != count)
 				{
-					_stats.culled += lod.numSections;
-					continue;
-				}
-				visibleViews |= uint8_t(1 << viewIndex);
-			}
-			if (0 == visibleViews) { return; }
-			++_stats.candidates;
-			for (uint32_t groupIndex = 0; groupIndex < lod.numSections; ++groupIndex)
-			{
-				const MeshSection& group = lod.sections[groupIndex];
-				const MaterialRef& material = getMeshMaterial(*item.mesh, group.materialSlot);
-				const Aabb& sectionBounds =
-					*(item.instance.isStatic ? _render.staticBounds : _render.bounds)
-						 .getPtr(boundsOffset + groupIndex);
-				for (uint8_t viewIndex = 0; viewIndex < _numViews; ++viewIndex)
-				{
-					if (0 == (visibleViews & (1 << viewIndex))) { continue; }
-					const MeshView& view = _views[viewIndex];
-					if (_settings.frustumCulling && 0 == (_insideMask & (1 << viewIndex)) &&
-						((NULL != view.frustum && !visibleBounds(sectionBounds, view.frustum)) ||
-							(NULL != view.bounds && !overlap(sectionBounds, *view.bounds))))
+					Entry entry = stack[--count];
+					const BvhNode& node = tree.nodes[entry.node];
+					if (_pass.depthOnly && 0 == (tree.masks[entry.node] & 2)) { continue; }
+					++stats.nodesTested;
+					for (uint8_t ii = 0; ii < _numViews; ++ii)
 					{
-						++_stats.culled;
+						const uint8_t bit = uint8_t(1 << ii);
+						if (0 == (entry.active & bit) || 0 != (entry.inside & bit)) { continue; }
+						const MeshView& view = _views[ii];
+						const uint8_t classification = NULL == view.frustum ? 2 : classifyBounds(node.bounds, view.frustum);
+						if (0 == classification || (NULL != view.bounds && !overlap(node.bounds, *view.bounds)))
+						{ entry.active &= ~bit; continue; }
+						if (2 == classification && NULL == view.bounds) { entry.inside |= bit; }
+					}
+					if (0 == entry.active) { continue; }
+					if (0 == node.count)
+					{
+						stack[count++] = { node.first + 1, entry.active, entry.inside, entry.tree };
+						stack[count++] = { node.first, entry.active, entry.inside, entry.tree };
 						continue;
 					}
-					if (_draws.count == _draws.draws.getCapacity())
-					{
-						_draws.draws.setCapacity(max(128u, _draws.count * 2), _draws.count);
-					}
-					MeshDraw& draw = *_draws.draws.getPtr(_draws.count++);
-					draw.group = &group;
-					draw.material = _pass.depthOnly && !material.masked ? NULL : &material;
-					draw.model = item.model;
-					draw.state = material.state | item.state | _pass.state;
-					draw.batch = NULL == draw.material ? 0 : (_pass.depthOnly ? material.shadowBatch : material.batch);
-					draw.view = viewIndex;
+					for (uint32_t ii = node.first; ii < node.first + node.count; ++ii)
+					{ gather(_render.lods.getPtr(tree.primitives[ii].id)->renderIndex, entry.active, entry.inside); }
 				}
 			}
 		};
-		uint8_t active = 0;
-		for (uint8_t ii = 0; ii < _numViews; ++ii)
+		const uint32_t count = bvh ? numRoots : (camera ? uint32_t(_render.visible.size()) : _render.count);
+		if (_render.count >= 4096) { _draws.workers->run(count, work); }
+		else { work(0, 0, count); }
+		_draws.count = 0;
+		for (const auto& list : _draws.lists) { _draws.count += uint32_t(list.draws.size()); }
+		if (_draws.count > _draws.draws.getCapacity()) { _draws.draws.setCapacity(max(_draws.count, _draws.draws.getCapacity() * 2), 0); }
+		uint32_t offset = 0;
+		for (const auto& list : _draws.lists)
 		{
-			if (_views[ii].enabled) { active |= uint8_t(1 << ii); }
-		}
-		if (!_settings.bvhCulling || !_settings.frustumCulling)
-		{
-			for (uint32_t ii = 0; ii < _render.count; ++ii) { gather(ii, active, 0); }
-			return;
-		}
-		for (uint8_t treeIndex = 0; treeIndex < 2; ++treeIndex)
-		{
-			if ((_pass.casters == ShadowCasters::Static && treeIndex == 1) ||
-				(_pass.casters == ShadowCasters::Dynamic && treeIndex == 0))
-			{
-				continue;
-			}
-			const Bvh& tree = _render.trees[treeIndex];
-			if (tree.nodes.empty() || 0 == active) { continue; }
-			struct Entry
-			{
-				uint32_t node;
-				uint8_t active, inside;
-			};
-			Entry stack[64] = { { 0, active, 0 } };
-			uint32_t count = 1;
-			while (0 != count)
-			{
-				Entry entry = stack[--count];
-				const BvhNode& node = tree.nodes[entry.node];
-				if (_pass.depthOnly && 0 == (tree.masks[entry.node] & 2)) { continue; }
-				++_stats.nodesTested;
-				for (uint8_t ii = 0; ii < _numViews; ++ii)
-				{
-					const uint8_t bit = uint8_t(1 << ii);
-					if (0 == (entry.active & bit) || 0 != (entry.inside & bit)) { continue; }
-					const MeshView& view = _views[ii];
-					const uint8_t classification =
-						NULL == view.frustum ? 2 : classifyBounds(node.bounds, view.frustum);
-					if (0 == classification ||
-						(NULL != view.bounds && !overlap(node.bounds, *view.bounds)))
-					{
-						entry.active &= ~bit;
-						continue;
-					}
-					if (2 == classification && NULL == view.bounds) { entry.inside |= bit; }
-				}
-				if (0 == entry.active) { continue; }
-				if (0 == node.count)
-				{
-					stack[count++] = { node.first + 1, entry.active, entry.inside };
-					stack[count++] = { node.first, entry.active, entry.inside };
-					continue;
-				}
-				for (uint32_t ii = node.first; ii < node.first + node.count; ++ii)
-				{
-					gather(_render.lods.getPtr(tree.primitives[ii].id)->renderIndex, entry.active,
-						entry.inside);
-				}
-			}
+			if (!list.draws.empty()) { memCopy(_draws.draws.getPtr(offset), list.draws.data(), list.draws.size() * sizeof(MeshDraw)); }
+			offset += uint32_t(list.draws.size());
+			_stats.nodesTested += list.stats.nodesTested; _stats.meshesTested += list.stats.meshesTested;
+			_stats.candidates += list.stats.candidates; _stats.culled += list.stats.culled;
 		}
 	}
 
@@ -791,15 +864,6 @@ namespace frost
 		}
 	}
 
-	static int32_t compareMeshDraws(const void* _lhs, const void* _rhs)
-	{
-		const MeshDraw& a = *(const MeshDraw*)_lhs;
-		const MeshDraw& b = *(const MeshDraw*)_rhs;
-		if (a.view != b.view) { return compareAscending<uint8_t>(&a.view, &b.view); }
-		if (a.group != b.group) { const uintptr_t x = uintptr_t(a.group), y = uintptr_t(b.group); return compareAscending<uintptr_t>(&x, &y); }
-		if (a.state != b.state) { return compareAscending<uint64_t>(&a.state, &b.state); }
-		return compareAscending<uint32_t>(&a.batch, &b.batch);
-	}
 	static void submitMeshes(MeshDrawResource& _draws, const MaterialUniforms& _uniforms,
 		const MeshPass& _pass, const GraphicsSettings& _settings, MeshPassStats& _stats)
 	{
@@ -810,17 +874,22 @@ namespace frost
 			// bgfx sorts submitted calls; this grouping creates our instanced draws first.
 			if (_settings.instancing && _draws.count > 1)
 			{
-				std::ranges::sort(_draws.draws.getPtr(), _draws.draws.getPtr() + _draws.count,
-					[](const MeshDraw& a, const MeshDraw& b) { return compareMeshDraws(&a, &b) < 0; });
+				_draws.scratch.setCapacity(max(_draws.count, _draws.scratch.getCapacity()), 0);
+				_draws.keys.setCapacity(max(_draws.count, _draws.keys.getCapacity()), 0);
+				_draws.tempKeys.setCapacity(max(_draws.count, _draws.tempKeys.getCapacity()), 0);
+				for (uint32_t ii = 0; ii < _draws.count; ++ii) { *_draws.keys.getPtr(ii) = _draws.draws.getPtr(ii)->key; }
+				radixSort(_draws.keys.getPtr(), _draws.tempKeys.getPtr(), _draws.draws.getPtr(), _draws.scratch.getPtr(), _draws.count);
 			}
 		}
 		FROST_PROFILER_SCOPE("Encode draw batches", 0xff99aadd);
 		for (uint32_t begin = 0; begin < _draws.count;)
 		{
 			const MeshDraw& draw = *_draws.draws.getPtr(begin);
+			const MeshBatch& batch = _draws.render->batches[draw.key >> 3];
+			const uint8_t view = uint8_t(draw.key & 7);
 			uint32_t end = begin + 1;
-			while (end < _draws.count && 0 == compareMeshDraws(&draw, _draws.draws.getPtr(end))) { ++end; }
-			const uint8_t variant = _pass.depthOnly && NULL != draw.material ? 1 : 0;
+			while (end < _draws.count && draw.key == _draws.draws.getPtr(end)->key) { ++end; }
+			const uint8_t variant = _pass.depthOnly && NULL != batch.material ? 1 : 0;
 			while (begin < end)
 			{
 				uint32_t count = 1;
@@ -835,20 +904,20 @@ namespace frost
 					bgfx::allocInstanceDataBuffer(&instances, count, 64);
 					for (uint32_t ii = 0; ii < count; ++ii) { memCopy(instances.data + ii * 64, _draws.draws.getPtr(begin + ii)->model, 64); }
 				}
-				if (NULL != _pass.bind) { _pass.bind(_pass.data, draw.view); }
-				if (NULL != draw.material) { bindMaterial(*draw.material, _uniforms, _pass.depthOnly); }
-				bgfx::setVertexBuffer(0, draw.group->vertexBuffer);
-				bgfx::setIndexBuffer(draw.group->indexBuffer, 0, draw.group->numIndices);
+				if (NULL != _pass.bind) { _pass.bind(_pass.data, view); }
+				if (NULL != batch.material) { bindMaterial(*batch.material, _uniforms, _pass.depthOnly); }
+				bgfx::setVertexBuffer(0, batch.group->vertexBuffer);
+				bgfx::setIndexBuffer(batch.group->indexBuffer, 0, batch.group->numIndices);
 				bgfx::ProgramHandle program = _pass.programs[variant];
 				if (count > 1) { bgfx::setInstanceDataBuffer(&instances); program = _pass.instancedPrograms[variant]; }
 				else { bgfx::setTransform(_draws.draws.getPtr(begin)->model); }
-				bgfx::setState(draw.state);
+				bgfx::setState(batch.state | _pass.state);
 				bgfx::submit(_pass.view, program);
 				++_stats.draws;
 				_stats.instances += count;
-				_stats.views[draw.view] += count;
-				_stats.triangles += uint64_t(count) * draw.group->numIndices / 3;
-				if (NULL != draw.material && draw.material->masked) { ++_stats.masked; }
+				_stats.views[view] += count;
+				_stats.triangles += uint64_t(count) * batch.group->numIndices / 3;
+				if (NULL != batch.material && batch.material->masked) { ++_stats.masked; }
 				begin += count;
 			}
 		}

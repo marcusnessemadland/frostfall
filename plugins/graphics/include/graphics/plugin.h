@@ -21,6 +21,7 @@ namespace frost
 		uint16_t maxTextures = 4096;
 		uint16_t maxMaterials = 4096;
 
+		uint8_t workerThreads = 3; //!< Up to three preparation workers; zero uses the main thread.
 		bool preventBanding = true;
 	};
 
