@@ -97,6 +97,7 @@ namespace frost
 		_app.addSystems(EcsStage::Shutdown, TargetSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, MeshDrawSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, RaySceneSystem::shutdown);
+		_app.addSystems(EcsStage::Shutdown, MeshRenderSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, MeshSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, MaterialSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, TextureSystem::shutdown);

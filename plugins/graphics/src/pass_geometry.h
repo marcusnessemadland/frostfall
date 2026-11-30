@@ -23,6 +23,7 @@ namespace frost
 		{
 			FROST_PROFILER_SCOPE("GBufferSystem::startup", 0xff66aadd);
 			bgfx::setViewName(kRenderPassGeometry, "Geometry");
+			bgfx::setViewMode(kRenderPassGeometry, bgfx::ViewMode::Default);
 
 			const bgfx::RendererType::Enum type = bgfx::getRendererType();
 

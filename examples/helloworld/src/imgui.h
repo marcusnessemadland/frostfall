@@ -14,7 +14,7 @@ namespace
 {
 	struct ImGuiResource
 	{
-		bool visible = true;
+		bool visible = false;
 	};
 
 	struct ImGuiSystem

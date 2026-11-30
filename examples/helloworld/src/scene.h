@@ -17,7 +17,7 @@ namespace
 			// An authoring host opens source scenes itself. A running game loads the cooked level.
 			if (!frost::simulationRunning(world)) return;
 			AssetLoader assets(world.getAllocator());
-			const auto scene = assets.loadScene("desert.bin");
+			const auto scene = assets.loadScene("courtyard.bin");
 			frost::spawnScene(world, scene, frost::ErrorAssert{});
 			frost::release(scene);
 		}

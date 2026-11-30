@@ -307,7 +307,7 @@ namespace frost
 	}
 	struct MeshDraw
 	{
-		const float* model;
+		uint32_t item;
 		uint32_t key; // Cached batch index followed by three view bits.
 	};
 	struct MeshWorkers
@@ -386,15 +386,15 @@ namespace frost
 			: count(_other.count), fullscreen(_other.fullscreen), workers(_other.workers), render(_other.render)
 		{
 			draws = frost::move(_other.draws);
-			scratch = frost::move(_other.scratch);
-			keys = frost::move(_other.keys);
-			tempKeys = frost::move(_other.tempKeys);
+			batches = std::move(_other.batches); active = std::move(_other.active);
 			for (uint32_t ii = 0; ii < 4; ++ii) { lists[ii] = std::move(_other.lists[ii]); }
 			_other.workers = NULL;
 		}
 		struct List { std::vector<MeshDraw> draws; MeshPassStats stats; } lists[4];
-		DynamicStorageT<MeshDraw> draws, scratch;
-		DynamicStorageT<uint32_t> keys, tempKeys;
+		struct Batch { uint32_t offset = 0, count = 0; };
+		DynamicStorageT<MeshDraw> draws;
+		std::vector<Batch> batches;
+		std::vector<uint32_t> active;
 		uint32_t count = 0;
 		bgfx::VertexBufferHandle fullscreen = BGFX_INVALID_HANDLE;
 		MeshWorkers* workers = NULL;
@@ -432,6 +432,9 @@ namespace frost
 			visible = std::move(_other.visible); dynamic = std::move(_other.dynamic);
 			changes = std::move(_other.changes); sceneRevision = _other.sceneRevision;
 			batches = std::move(_other.batches); batchIds = std::move(_other.batchIds); batchOffsets = std::move(_other.batchOffsets);
+			transforms = _other.transforms; transformSampler = _other.transformSampler;
+			transformWidth = _other.transformWidth; transformHeight = _other.transformHeight;
+			_other.transforms = BGFX_INVALID_HANDLE; _other.transformSampler = BGFX_INVALID_HANDLE;
 		}
 		Bvh trees[2]; // Static, dynamic. Leaves refer to entity-indexed instance state.
 		std::vector<BvhPrimitive> inputs[2];
@@ -447,6 +450,9 @@ namespace frost
 		uint32_t sceneRevision = 0;
 		bool rebuild = true;
 		Aabb casterBounds = emptyBounds(), staticCasterBounds = emptyBounds();
+		bgfx::TextureHandle transforms = BGFX_INVALID_HANDLE;
+		bgfx::UniformHandle transformSampler = BGFX_INVALID_HANDLE;
+		uint16_t transformWidth = 0, transformHeight = 0;
 	};
 	static void prepareMeshBatches(MeshRenderResource& _render)
 	{
@@ -500,6 +506,37 @@ namespace frost
 		}
 		return offset;
 	}
+	static void uploadMeshTransforms(MeshRenderResource& _render, bool _rebuild)
+	{
+		if (0 == _render.count) { return; }
+		const uint32_t perRow = _render.transformWidth / 4;
+		const uint32_t staticRows = (_render.numStatic + perRow - 1) / perRow;
+		const uint32_t dynamicCount = _render.count - _render.numStatic;
+		const uint32_t dynamicRows = (dynamicCount + perRow - 1) / perRow;
+		const uint32_t rows = staticRows + dynamicRows;
+		FROST_ASSERT(rows <= bgfx::getCaps()->limits.maxTextureSize, "Mesh transform texture capacity exceeded.");
+		if (rows > _render.transformHeight)
+		{
+			if (bgfx::isValid(_render.transforms)) { bgfx::destroy(_render.transforms); }
+			_render.transformHeight = uint16_t(min(nextPow2(rows), uint32_t(bgfx::getCaps()->limits.maxTextureSize)));
+			_render.transforms = bgfx::createTexture2D(_render.transformWidth, _render.transformHeight,
+				false, 1, bgfx::TextureFormat::RGBA32F, BGFX_SAMPLER_POINT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
+			bgfx::setName(_render.transforms, "Mesh transforms");
+			_rebuild = true;
+		}
+		const auto upload = [&](uint32_t _first, uint32_t _count, uint32_t _row, uint32_t _rows)
+		{
+			if (0 == _count) { return; }
+			const bgfx::Memory* memory = bgfx::alloc(_rows * _render.transformWidth * 16);
+			memSet(memory->data, 0, memory->size);
+			for (uint32_t ii = 0; ii < _count; ++ii)
+			{ memCopy(memory->data + ii * 64, _render.items.getPtr(_first + ii)->model, 64); }
+			bgfx::updateTexture2D(_render.transforms, 0, 0, 0, uint16_t(_row), _render.transformWidth, uint16_t(_rows), memory);
+		};
+		// Separate rows keep moving instances from uploading unchanged static transforms.
+		if (_rebuild) { upload(0, _render.numStatic, 0, staticRows); }
+		upload(_render.numStatic, dynamicCount, staticRows, dynamicRows);
+	}
 	struct MeshRenderSystem
 	{
 		static void startup(World& _world, ResMutT<MeshRenderResource> _render)
@@ -507,6 +544,10 @@ namespace frost
 			FROST_PROFILER_SCOPE("MeshRenderSystem::startup", 0xff66aadd);
 			_render->items.setAllocator(_world.getAllocator()); _render->lods.setAllocator(_world.getAllocator());
 			_render->bounds.setAllocator(_world.getAllocator()); _render->staticBounds.setAllocator(_world.getAllocator());
+			FROST_ASSERT(0 != (bgfx::getCaps()->formats[bgfx::TextureFormat::RGBA32F] & BGFX_CAPS_FORMAT_TEXTURE_VERTEX),
+				"Mesh transforms require vertex texture fetch support.");
+			_render->transformWidth = uint16_t(min(1024u, uint32_t(bgfx::getCaps()->limits.maxTextureSize)) & ~3u);
+			_render->transformSampler = bgfx::createUniform("s_meshTransforms", bgfx::UniformType::Sampler);
 			_world.setComponentHook<MeshComponent>([](World& _world, Entity, EcsLifecycle::Enum _event, void*)
 			{
 				if (_event == EcsLifecycle::Insert || _event == EcsLifecycle::Remove || _event == EcsLifecycle::Despawn)
@@ -613,6 +654,7 @@ namespace frost
 				const auto* instance = static_cast<const MeshComponent*>(EcsAccess::component(_world, meshPool, entity));
 				if (NULL != instance) { prepare(entity, *instance); }
 			}
+			uploadMeshTransforms(render, rebuild);
 			for (uint8_t ii = 0; ii < 2; ++ii)
 			{
 				Bvh& tree = render.trees[ii];
@@ -663,6 +705,11 @@ namespace frost
 			stats.sharedGeometries = s_meshContext->numGeometries; stats.meshBvhBytes = s_meshContext->bvhBytes;
 			stats.spatialUpdateMs = double(getHPCounter() - begin) * 1000.0 / double(getHPFrequency());
 		}
+		static void shutdown(ResMutT<MeshRenderResource> _render)
+		{
+			if (bgfx::isValid(_render->transforms)) { bgfx::destroy(_render->transforms); }
+			bgfx::destroy(_render->transformSampler);
+		}
 	};
 
 	struct MeshDrawSystem
@@ -670,8 +717,7 @@ namespace frost
 		static void startup(World& _world, ResMutT<MeshDrawResource> _draws, ResT<GraphicsDesc> _desc)
 		{
 			FROST_PROFILER_SCOPE("MeshDrawSystem::startup", 0xff66aadd);
-			_draws->draws.setAllocator(_world.getAllocator()); _draws->scratch.setAllocator(_world.getAllocator());
-			_draws->keys.setAllocator(_world.getAllocator()); _draws->tempKeys.setAllocator(_world.getAllocator());
+			_draws->draws.setAllocator(_world.getAllocator());
 			_draws->workers = FROST_NEW(_world.getAllocator(), MeshWorkers)();
 			_draws->workers->startup(_desc->workerThreads);
 			bgfx::setPaletteColor(0, UINT32_C(0x00000000));
@@ -787,7 +833,7 @@ namespace frost
 							((NULL != view.frustum && !visibleBounds(bounds, view.frustum)) ||
 							 (NULL != view.bounds && !overlap(bounds, *view.bounds))))
 						{ ++stats.culled; continue; }
-						list.draws.push_back({ item.model, (batch << 3) | ii });
+						list.draws.push_back({ _index, (batch << 3) | ii });
 					}
 				}
 			};
@@ -833,15 +879,30 @@ namespace frost
 		if (_render.count >= 4096) { _draws.workers->run(count, work); }
 		else { work(0, 0, count); }
 		_draws.count = 0;
-		for (const auto& list : _draws.lists) { _draws.count += uint32_t(list.draws.size()); }
-		if (_draws.count > _draws.draws.getCapacity()) { _draws.draws.setCapacity(max(_draws.count, _draws.draws.getCapacity() * 2), 0); }
-		uint32_t offset = 0;
+		_draws.batches.assign(_render.batches.size() * 8, {});
+		_draws.active.clear();
 		for (const auto& list : _draws.lists)
 		{
-			if (!list.draws.empty()) { memCopy(_draws.draws.getPtr(offset), list.draws.data(), list.draws.size() * sizeof(MeshDraw)); }
-			offset += uint32_t(list.draws.size());
+			for (const MeshDraw& draw : list.draws)
+			{
+				auto& batch = _draws.batches[draw.key];
+				if (0 == batch.count++) { _draws.active.push_back(draw.key); }
+			}
 			_stats.nodesTested += list.stats.nodesTested; _stats.meshesTested += list.stats.meshesTested;
 			_stats.candidates += list.stats.candidates; _stats.culled += list.stats.culled;
+		}
+		for (uint32_t key : _draws.active)
+		{
+			auto& batch = _draws.batches[key];
+			batch.offset = _draws.count; _draws.count += batch.count;
+		}
+		if (_draws.count > _draws.draws.getCapacity())
+		{ _draws.draws.setCapacity(max(_draws.count, _draws.draws.getCapacity() * 2), 0); }
+		// Group instances directly by cached batch. bgfx sorts the resulting draw calls.
+		for (const auto& list : _draws.lists)
+		{
+			for (const MeshDraw& draw : list.draws)
+			{ *_draws.draws.getPtr(_draws.batches[draw.key].offset++) = draw; }
 		}
 	}
 
@@ -869,26 +930,17 @@ namespace frost
 	{
 		FROST_PROFILER_SCOPE("submitMeshes", 0xff66aadd);
 
-		{
-			FROST_PROFILER_SCOPE("Sort draw list", 0xff99aadd);
-			// bgfx sorts submitted calls; this grouping creates our instanced draws first.
-			if (_settings.instancing && _draws.count > 1)
-			{
-				_draws.scratch.setCapacity(max(_draws.count, _draws.scratch.getCapacity()), 0);
-				_draws.keys.setCapacity(max(_draws.count, _draws.keys.getCapacity()), 0);
-				_draws.tempKeys.setCapacity(max(_draws.count, _draws.tempKeys.getCapacity()), 0);
-				for (uint32_t ii = 0; ii < _draws.count; ++ii) { *_draws.keys.getPtr(ii) = _draws.draws.getPtr(ii)->key; }
-				radixSort(_draws.keys.getPtr(), _draws.tempKeys.getPtr(), _draws.draws.getPtr(), _draws.scratch.getPtr(), _draws.count);
-			}
-		}
+		const MeshRenderResource& render = *_draws.render;
+		const uint32_t perRow = render.transformWidth / 4;
+		const uint32_t staticSlots = (render.numStatic + perRow - 1) / perRow * perRow;
 		FROST_PROFILER_SCOPE("Encode draw batches", 0xff99aadd);
-		for (uint32_t begin = 0; begin < _draws.count;)
+		for (uint32_t key : _draws.active)
 		{
-			const MeshDraw& draw = *_draws.draws.getPtr(begin);
-			const MeshBatch& batch = _draws.render->batches[draw.key >> 3];
-			const uint8_t view = uint8_t(draw.key & 7);
-			uint32_t end = begin + 1;
-			while (end < _draws.count && draw.key == _draws.draws.getPtr(end)->key) { ++end; }
+			const auto& range = _draws.batches[key];
+			uint32_t begin = range.offset - range.count;
+			const uint32_t end = range.offset;
+			const MeshBatch& batch = render.batches[key >> 3];
+			const uint8_t view = uint8_t(key & 7);
 			const uint8_t variant = _pass.depthOnly && NULL != batch.material ? 1 : 0;
 			while (begin < end)
 			{
@@ -897,20 +949,30 @@ namespace frost
 				if (_settings.instancing && bgfx::isValid(_pass.instancedPrograms[variant]))
 				{
 					// Fullscreen draws use a persistent vertex buffer, so no transient reservation is needed.
-					count = max(1u, bgfx::getAvailInstanceDataBuffer(end - begin, 64));
+					count = max(1u, bgfx::getAvailInstanceDataBuffer(end - begin, 16));
 				}
 				if (count > 1)
 				{
-					bgfx::allocInstanceDataBuffer(&instances, count, 64);
-					for (uint32_t ii = 0; ii < count; ++ii) { memCopy(instances.data + ii * 64, _draws.draws.getPtr(begin + ii)->model, 64); }
+					bgfx::allocInstanceDataBuffer(&instances, count, 16);
+					for (uint32_t ii = 0; ii < count; ++ii)
+					{
+						const uint32_t item = _draws.draws.getPtr(begin + ii)->item;
+						const uint32_t index = item < render.numStatic ? item : staticSlots + item - render.numStatic;
+						const float address[] = { float(index % perRow * 4), float(index / perRow), 0, 0 };
+						memCopy(instances.data + ii * 16, address, sizeof(address));
+					}
 				}
 				if (NULL != _pass.bind) { _pass.bind(_pass.data, view); }
 				if (NULL != batch.material) { bindMaterial(*batch.material, _uniforms, _pass.depthOnly); }
 				bgfx::setVertexBuffer(0, batch.group->vertexBuffer);
 				bgfx::setIndexBuffer(batch.group->indexBuffer, 0, batch.group->numIndices);
 				bgfx::ProgramHandle program = _pass.programs[variant];
-				if (count > 1) { bgfx::setInstanceDataBuffer(&instances); program = _pass.instancedPrograms[variant]; }
-				else { bgfx::setTransform(_draws.draws.getPtr(begin)->model); }
+				if (count > 1)
+				{
+					bgfx::setTexture(5, render.transformSampler, render.transforms);
+					bgfx::setInstanceDataBuffer(&instances); program = _pass.instancedPrograms[variant];
+				}
+				else { bgfx::setTransform(render.items.getPtr(_draws.draws.getPtr(begin)->item)->model); }
 				bgfx::setState(batch.state | _pass.state);
 				bgfx::submit(_pass.view, program);
 				++_stats.draws;

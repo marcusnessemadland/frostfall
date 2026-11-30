@@ -4,7 +4,7 @@
  */
 
 #ifndef HELLOWORLD_CONFIG_EDITOR
-#define HELLOWORLD_CONFIG_EDITOR FROST_EDITOR
+#define HELLOWORLD_CONFIG_EDITOR 0//FROST_EDITOR
 #endif // HELLOWORLD_CONFIG_EDITOR
 
 // Example
@@ -49,6 +49,7 @@ static const frost::CommandLineOption s_options[] =
 {
 	{ NULL, "game", 0, NULL, "Run the game without starting the editor." },
 	{ 'h',   "help",   0, NULL,       "Display this help and exit." },
+	{ NULL,  "renderer", 1, "<renderer>", "Graphics backend: auto, opengl, d3d11, d3d12, vulkan.\n" },
 	{ NULL,  "width",  1, "<width>",  "Startup window width.\n"     },
 	{ NULL,  "height", 1, "<height>", "Startup window height.\n"    }
 };
@@ -94,6 +95,17 @@ int main(int _argc, const char* _argv[])
 		frost::fromString(&height, heightArg);
 	}
 
+	frost::RendererType::Enum renderer = frost::RendererType::Count;
+	if (const char* name = cmdLine.findOption("renderer"))
+	{
+		if (0 == frost::strCmp(name, "auto")) { renderer = frost::RendererType::Count; }
+		else if (0 == frost::strCmp(name, "opengl")) { renderer = frost::RendererType::OpenGL; }
+		else if (0 == frost::strCmp(name, "d3d11")) { renderer = frost::RendererType::Direct3D11; }
+		else if (0 == frost::strCmp(name, "d3d12")) { renderer = frost::RendererType::Direct3D12; }
+		else if (0 == frost::strCmp(name, "vulkan")) { renderer = frost::RendererType::Vulkan; }
+		else { help("Unknown renderer."); return frost::kExitFailure; }
+	}
+
 	frost::chdir(FROST_EXAMPLE_PROJECT "/runtime");
 
 	// Run app...
@@ -106,7 +118,7 @@ int main(int _argc, const char* _argv[])
 		app.addPlugins<frost::DevicePlugin>();
 
 		app.insertResource<frost::GraphicsDesc>(
-			frost::GraphicsDesc{ frost::RendererType::OpenGL /*auto*/ });
+			frost::GraphicsDesc{ renderer });
 		app.addPlugins<frost::GraphicsPlugin>();
 		app.addPlugins<frost::ImGuiPlugin>();
 

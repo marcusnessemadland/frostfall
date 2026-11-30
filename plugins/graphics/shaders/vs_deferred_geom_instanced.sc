@@ -1,4 +1,4 @@
-$input a_position, a_normal, a_tangent, a_texcoord0, i_data0, i_data1, i_data2, i_data3
+$input a_position, a_normal, a_tangent, a_texcoord0, i_data0
 $output v_normal, v_tangent, v_bitangent, v_texcoord0
 
 /*
@@ -7,6 +7,7 @@ $output v_normal, v_tangent, v_bitangent, v_texcoord0
  */
 
 #include "../common/common.sh"
+#include "instance.sh"
 
-#define FROST_GEOMETRY_MODEL mtxFromCols(i_data0, i_data1, i_data2, i_data3)
+#define FROST_GEOMETRY_MODEL meshTransform(i_data0.xy)
 #include "geometry.sh"

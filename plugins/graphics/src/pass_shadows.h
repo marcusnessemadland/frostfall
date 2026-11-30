@@ -68,6 +68,7 @@ namespace frost
 			_shadows->u_shadowViewProjection = bgfx::createUniform("u_shadowViewProjection", bgfx::UniformType::Mat4);
 			_shadows->u_shadowTile = bgfx::createUniform("u_shadowTile", bgfx::UniformType::Vec4);
 			bgfx::setViewName(kRenderPassShadow, "Global Shadow");
+			bgfx::setViewMode(kRenderPassShadow, bgfx::ViewMode::Default);
 			_shadows->u_shadowMatrix = bgfx::createUniform("u_shadowMatrix", bgfx::UniformType::Mat4, 4);
 			_shadows->u_shadowSplits = bgfx::createUniform("u_shadowSplits", bgfx::UniformType::Vec4);
 			_shadows->u_shadowTexels = bgfx::createUniform("u_shadowTexels", bgfx::UniformType::Vec4);
@@ -126,9 +127,36 @@ namespace frost
 				_shadows->splits[ii] = lerp(nearPlane + (farPlane - nearPlane) * fraction,
 					nearPlane * pow(farPlane / nearPlane, fraction), lambda);
 			}
+			float starts[4];
+			for (uint8_t cascade = 0; cascade < 4; ++cascade)
+			{
+				const float previous = 0 == cascade ? nearPlane : _shadows->splits[cascade - 1];
+				const float previousNear = cascade < 2 ? nearPlane : _shadows->splits[cascade - 2];
+				starts[cascade] = max(nearPlane, previous - (previous - previousNear) * clamp(_settings->blend, 0.0f, 0.3f));
+			}
 			float lightView[16];
 			const Vec3 up = abs(direction.y) > 0.99f ? Vec3{ 0.0f, 0.0f, 1.0f } : Vec3{ 0.0f, 1.0f, 0.0f };
 			mtxLookAt(lightView, { 0.0f, 0.0f, 0.0f }, mul(direction, -1.0f), up);
+			Aabb receivers[4] = { emptyBounds(), emptyBounds(), emptyBounds(), emptyBounds() };
+			if (_graphics->frustumCulling)
+			{
+				for (uint32_t ii : _render->visible)
+				{
+					const MeshRenderItem& item = *_render->items.getPtr(ii);
+					uint8_t mask = 0;
+					for (uint8_t cascade = 0; cascade < 4; ++cascade)
+					{
+						if (item.visible && item.farDepth >= starts[cascade] && item.nearDepth <= _shadows->splits[cascade])
+						{ mask |= uint8_t(1 << cascade); }
+					}
+					if (0 == mask) { continue; }
+					const Aabb bounds = transformBounds(item.bounds, lightView);
+					for (uint8_t cascade = 0; cascade < 4; ++cascade)
+					{
+						if (0 != (mask & (1 << cascade))) { receivers[cascade] = unionBounds(receivers[cascade], bounds); }
+					}
+				}
+			}
 			Aabb cascadeBounds[4];
 			Plane cascadePlanes[4][6] = { { InitNone, InitNone, InitNone, InitNone, InitNone,
 											  InitNone },
@@ -141,9 +169,7 @@ namespace frost
 			MeshView views[4];
 			for (uint8_t cascade = 0; cascade < 4; ++cascade)
 			{
-				const float previous = 0 == cascade ? nearPlane : _shadows->splits[cascade - 1];
-				const float previousNear = cascade < 2 ? nearPlane : _shadows->splits[cascade - 2];
-				const float start = max(nearPlane, previous - (previous - previousNear) * clamp(_settings->blend, 0.0f, 0.3f));
+				const float start = starts[cascade];
 				Vec3 corners[8] = { InitNone, InitNone, InitNone, InitNone, InitNone, InitNone, InitNone, InitNone };
 				Vec3 center = { 0.0f, 0.0f, 0.0f };
 				for (uint8_t ii = 0; ii < 8; ++ii)
@@ -210,26 +236,15 @@ namespace frost
 				if (_graphics->frustumCulling)
 				{
 					// Bound potential receivers, then extrude toward the light. Casters need not be camera-visible.
-					Aabb receivers = { { kFloatLargest, kFloatLargest, kFloatLargest }, { -kFloatLargest, -kFloatLargest, -kFloatLargest } };
-					for (uint32_t ii : _render->visible)
-					{
-						const MeshRenderItem& item = *_render->items.getPtr(ii);
-						if (!item.visible || item.farDepth < start || item.nearDepth > _shadows->splits[cascade])
-						{
-							continue;
-						}
-						const Aabb bounds = transformBounds(item.bounds, lightView);
-						receivers.min = min(receivers.min, bounds.min);
-						receivers.max = max(receivers.max, bounds.max);
-					}
+					Aabb bounds = receivers[cascade];
 					const float margin = texel * (1.0f + max(0.0f, _settings->normalBias) + max(0.0f, _settings->filterRadius));
 					const Vec3 padding = { margin, margin, margin };
-					receivers.min = sub(receivers.min, padding);
-					receivers.max = add(receivers.max, padding);
-					receivers.min.z = minZ;
-					cascadeBounds[cascade].min = max(cascadeBounds[cascade].min, receivers.min);
-					cascadeBounds[cascade].max = min(cascadeBounds[cascade].max, receivers.max);
-					const Aabb& bounds = cascadeBounds[cascade];
+					bounds.min = sub(bounds.min, padding);
+					bounds.max = add(bounds.max, padding);
+					bounds.min.z = minZ;
+					cascadeBounds[cascade].min = max(cascadeBounds[cascade].min, bounds.min);
+					cascadeBounds[cascade].max = min(cascadeBounds[cascade].max, bounds.max);
+					bounds = cascadeBounds[cascade];
 					view.enabled = bounds.min.x <= bounds.max.x && bounds.min.y <= bounds.max.y && bounds.min.z <= bounds.max.z;
 				}
 				boundsPlanes(cascadePlanes[cascade], cascadeBounds[cascade], lightView);
