@@ -27,6 +27,10 @@ namespace frost
 		uint32_t width = 0, height = 0, rayOffset = UINT32_MAX;
 		std::vector<uint32_t>
 			alpha; // Four base-level alpha texels per word, shared by CPU/compute rays.
+		std::vector<uint32_t> rayTexels; // Prefiltered RGBA8 mip tail for diffuse ray shading.
+		uint32_t rayColorOffset = UINT32_MAX;
+		uint16_t rayWidth = 0, rayHeight = 0;
+		uint8_t rayMips = 0;
 	};
 
 	struct TextureContext
@@ -224,7 +228,7 @@ namespace frost
 	}
 
 
-	// CPU geometry is shared with rasterization and retained for future software GI tracing.
+	// CPU geometry is shared by rasterization and software rays.
 	struct MeshSection
 	{
 		bgfx::VertexBufferHandle vertexBuffer = BGFX_INVALID_HANDLE;

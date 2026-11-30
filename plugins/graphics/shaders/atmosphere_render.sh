@@ -67,7 +67,7 @@ vec3 integrateAtmosphere(vec3 _position, vec3 _direction, vec3 _sun)
 	return luminance;
 }
 
-vec3 evaluateAtmosphere(vec3 _direction)
+vec3 evaluateAtmosphere(vec3 _direction, bool _solarDisc)
 {
 	vec3 up = normalize(u_atmosphereView.xyz);
 	vec3 sun = u_atmosphereSun.xyz;
@@ -81,7 +81,8 @@ vec3 evaluateAtmosphere(vec3 _direction)
 	vec3 radiance = radius < ATMO_TOP
 		? texture2DLod(s_atmosphereSkyView, atmosphereSkyUv(radius, viewCos, azimuthCos), 0.0).rgb
 		: integrateAtmosphere(u_atmosphereView.xyz, _direction, sun);
-	if (dot(_direction, sun) >= u_atmosphereSun.w && !atmosphereHitsGround(radius, viewCos))
+	if (_solarDisc && dot(_direction, sun) >= u_atmosphereSun.w &&
+		!atmosphereHitsGround(radius, viewCos))
 	{
 		// Irradiance to radiance for a uniform solar disc. Integrating the disc recovers the light's illuminance.
 		vec3 transmittance = vec3_splat(1.0);
@@ -98,6 +99,11 @@ vec3 evaluateAtmosphere(vec3 _direction)
 	}
 	// Keep the solar disc representable in the renderer's RGBA16F targets.
 	return min(radiance * u_atmosphereIlluminance.rgb, vec3_splat(65000.0));
+}
+
+vec3 evaluateAtmosphere(vec3 _direction)
+{
+	return evaluateAtmosphere(_direction, true);
 }
 
 #endif // ATMOSPHERE_RENDER_SH

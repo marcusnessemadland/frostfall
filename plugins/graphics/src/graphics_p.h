@@ -74,6 +74,14 @@ namespace frost
 #include "cs_ray_query.bin.h"
 #include "cs_ray_debug.bin.h"
 #include "fs_local_light.bin.h"
+#include "cs_ddgi_relocate.bin.h"
+#include "cs_ddgi_trace.bin.h"
+#include "cs_ddgi_blend.bin.h"
+#include "fs_ddgi.bin.h"
+#include "vs_ddgi_probe.bin.h"
+#include "fs_ddgi_probe.bin.h"
+#include "vs_bvh_debug.bin.h"
+#include "fs_bvh_debug.bin.h"
 
 #include <bgfx/embedded_shader.h>
 
@@ -90,7 +98,13 @@ namespace frost
 	constexpr bgfx::ViewId kRenderPassSkyAtmosphere = kRenderPassLocalLight + 1;
 	constexpr bgfx::ViewId kRenderPassSkyCapture = kRenderPassSkyAtmosphere + 1;
 	constexpr bgfx::ViewId kRenderPassRay = kRenderPassSkyCapture + 1;
-	constexpr bgfx::ViewId kRenderPassToneMap = kRenderPassRay + 1;
+	constexpr bgfx::ViewId kRenderPassGiRelocate = kRenderPassRay + 1;
+	constexpr bgfx::ViewId kRenderPassGiTrace = kRenderPassGiRelocate + 1;
+	constexpr bgfx::ViewId kRenderPassGiBlend = kRenderPassGiTrace + 1;
+	constexpr bgfx::ViewId kRenderPassGiLight = kRenderPassGiBlend + 1;
+	constexpr bgfx::ViewId kRenderPassGiProbes = kRenderPassGiLight + 1;
+	constexpr bgfx::ViewId kRenderPassBvh = kRenderPassGiProbes + 1;
+	constexpr bgfx::ViewId kRenderPassToneMap = kRenderPassBvh + 1;
 
 	static const bgfx::EmbeddedShader s_embeddedShaders[] = {
 		BGFX_EMBEDDED_SHADER(vs_deferred_geom), BGFX_EMBEDDED_SHADER(vs_deferred_geom_instanced),
@@ -106,7 +120,11 @@ namespace frost
 		BGFX_EMBEDDED_SHADER(vs_local_shadow_instanced), BGFX_EMBEDDED_SHADER(fs_local_shadow),
 		BGFX_EMBEDDED_SHADER(fs_local_shadow_masked), BGFX_EMBEDDED_SHADER(cs_local_shadow_copy),
 		BGFX_EMBEDDED_SHADER(cs_ray_query), BGFX_EMBEDDED_SHADER(cs_ray_debug),
-		BGFX_EMBEDDED_SHADER(fs_local_light), BGFX_EMBEDDED_SHADER_END()
+		BGFX_EMBEDDED_SHADER(fs_local_light), BGFX_EMBEDDED_SHADER(cs_ddgi_relocate),
+		BGFX_EMBEDDED_SHADER(cs_ddgi_trace), BGFX_EMBEDDED_SHADER(cs_ddgi_blend),
+		BGFX_EMBEDDED_SHADER(fs_ddgi), BGFX_EMBEDDED_SHADER(vs_ddgi_probe),
+		BGFX_EMBEDDED_SHADER(fs_ddgi_probe), BGFX_EMBEDDED_SHADER(vs_bvh_debug),
+		BGFX_EMBEDDED_SHADER(fs_bvh_debug), BGFX_EMBEDDED_SHADER_END()
 	};
 
 } // namespace frost
@@ -1036,6 +1054,7 @@ namespace frost
 		bgfx::TextureHandle textures[GBuffer::Count] = { BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE };
 		bgfx::TextureHandle color = BGFX_INVALID_HANDLE;
 		bgfx::FrameBufferHandle geometry = BGFX_INVALID_HANDLE, lighting = BGFX_INVALID_HANDLE;
+		bgfx::FrameBufferHandle debug = BGFX_INVALID_HANDLE;
 		uint16_t width = 0, height = 0;
 	};
 

@@ -16,9 +16,11 @@ namespace frost
 		static void destroyTargets(SceneTargets& _targets)
 		{
 			if (bgfx::isValid(_targets.lighting)) { bgfx::destroy(_targets.lighting); }
+			if (bgfx::isValid(_targets.debug)) { bgfx::destroy(_targets.debug); }
 			if (bgfx::isValid(_targets.geometry)) { bgfx::destroy(_targets.geometry); }
 			if (bgfx::isValid(_targets.color)) { bgfx::destroy(_targets.color); }
 			_targets.lighting = _targets.geometry = BGFX_INVALID_HANDLE;
+			_targets.debug = BGFX_INVALID_HANDLE;
 			_targets.color = BGFX_INVALID_HANDLE;
 			for (auto& texture : _targets.textures)
 			{
@@ -68,6 +70,9 @@ namespace frost
 			attachments[0].init(_targets.color);
 			attachments[1].init(_targets.textures[GBuffer::Depth], bgfx::Access::Read, 0, 1, 0, BGFX_ATTACHMENT_READ_ONLY_DEPTH);
 			_targets.lighting = bgfx::createFrameBuffer(2, attachments, false);
+			// Debug geometry is submitted after lighting and may write scene depth.
+			attachments[1].init(_targets.textures[GBuffer::Depth], bgfx::Access::Write, 0, 1, 0, 0);
+			_targets.debug = bgfx::createFrameBuffer(2, attachments, false);
 		}
 		static void shutdown(ResMutT<SceneTargets> _targets)
 		{

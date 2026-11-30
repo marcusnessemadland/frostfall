@@ -37,7 +37,31 @@ namespace frost
 		bool lods = true;
 		bool rayQueries = false; //!< Upload the spatial scene for compute consumers.
 		bool rayDebug = false;	 //!< Display compute ray-hit normals. Also enables uploads.
+		bool bvhDebug = false;
+		bool bvhDebugXray = false;
+		bool bvhDebugLeaves = false;
+		bool bvhDebugMesh = false;
+		uint8_t bvhDebugDepth = 4;
+		int32_t bvhDebugEntity = -1; //!< -1 selects the mesh under the camera.
 		float lodPixels = 128.0f;
+		bool diffuseGi = true;
+		bool giProbes = false;
+		bool giIndirectOnly = false;
+		uint8_t giCascades = 4;
+		uint16_t giProbeCount[3] = { 20, 10, 20 };
+		uint16_t giRays = 128;
+		float giSpacing = 1.5f;
+		float giCascadeScale = 4.0f;
+		float giCascadeBlend = 2.0f; //!< Continuous transition width in probe cells.
+		float giMaxDistance = 500.0f;
+		float giHysteresis = 0.97f; //!< Probe-space blending; every probe updates every frame.
+		float giNormalBias = 0.05f; //!< World-space surface bias in meters.
+		float giViewBias = 0.0f;
+		float giIntensity = 1.0f;
+		float giProbeRadius = 0.12f;
+		int32_t giDebugCascade = -1; //!< -1 displays all cascades.
+		uint8_t giDebugMode = 0; //!< Irradiance, cascade, distance, or probe validity.
+		bool giShowInactive = true;
 	};
 
 	/// Creates the graphics api backend and handles rendering.

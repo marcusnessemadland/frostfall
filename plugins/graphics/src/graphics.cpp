@@ -17,6 +17,7 @@
 #include "pass_light.h"
 #include "pass_atmosphere.h"
 #include "pass_skylight.h"
+#include "pass_ddgi.h"
 #include "pass_tonemapping.h"
 
 namespace frost
@@ -45,6 +46,7 @@ namespace frost
 		_app.insertResource<DirectionalLightResource>();
 		_app.insertResource<SkyAtmosphereResource>();
 		_app.insertResource<SkyLightResource>();
+		_app.insertResource<DiffuseGiResource>();
 		_app.insertResource<ToneMapResource>();
 		_app.insertResource<GraphicsSettings>();
 		_app.insertResource<AmbientOcclusionResource>();
@@ -65,6 +67,7 @@ namespace frost
 		_app.addSystems(EcsStage::Startup, LocalShadowSystem::startup);
 		_app.addSystems(EcsStage::Startup, SkyAtmosphereSystem::startup);
 		_app.addSystems(EcsStage::Startup, SkyLightSystem::startup);
+		_app.addSystems(EcsStage::Startup, DiffuseGiSystem::startup);
 		_app.addSystems(EcsStage::Startup, LightSystem::startup);
 		_app.addSystems(EcsStage::Startup, ToneMapSystem::startup);
 
@@ -83,10 +86,13 @@ namespace frost
 		_app.addSystems(EcsStage::PostUpdate, LocalLightSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, SkyAtmosphereSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, SkyLightSystem::update);
+		_app.addSystems(EcsStage::PostUpdate, DiffuseGiSystem::update);
+		_app.addSystems(EcsStage::PostUpdate, RaySceneSystem::draw);
 		_app.addSystems(EcsStage::PostUpdate, ToneMapSystem::update);
 		_app.addSystems(EcsStage::Last, BgfxSystem::endFrame);
 
 		_app.addSystems(EcsStage::Shutdown, ToneMapSystem::shutdown);
+		_app.addSystems(EcsStage::Shutdown, DiffuseGiSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, LightSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, SkyLightSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, SkyAtmosphereSystem::shutdown);

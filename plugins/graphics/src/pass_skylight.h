@@ -15,8 +15,10 @@ namespace frost
 	{
 		Entity entity;
 		bgfx::TextureHandle environment = BGFX_INVALID_HANDLE;
+		bgfx::TextureHandle diffuseEnvironment = BGFX_INVALID_HANDLE;
 		uint16_t resolution = 0;
 		bool captured = false, seen = false;
+		Vec3 luminance = { 0, 0, 0 };
 	};
 	struct SkyLightResource
 	{
@@ -46,15 +48,23 @@ namespace frost
 				if (found == _sky->captures.end()) { _sky->captures.push_back({}); found = _sky->captures.end() - 1; found->entity = _entity; }
 				SkyLightCapture& capture = *found;
 				capture.seen = true;
+				capture.luminance = { 0, 0, 0 };
 				if (!isVisible(_world, _entity)) { return; }
+				capture.luminance = mul(max(_component.color, { 0, 0, 0 }),
+					max(0.0f, _component.intensity));
 				const uint16_t resolution = uint16_t(clamp(uint32_t(_component.resolution), 8u,
 					min(2048u, bgfx::getCaps()->limits.maxTextureSize)));
 				if (capture.resolution != resolution)
 				{
 					if (bgfx::isValid(capture.environment)) { bgfx::destroy(capture.environment); }
+					if (bgfx::isValid(capture.diffuseEnvironment)) { bgfx::destroy(capture.diffuseEnvironment); }
 					capture.environment = bgfx::createTextureCube(resolution, false, 1, bgfx::TextureFormat::RGBA16F,
 						BGFX_TEXTURE_COMPUTE_WRITE | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP | BGFX_SAMPLER_W_CLAMP);
 					bgfx::setName(capture.environment, "Sky light raw HDR capture");
+					capture.diffuseEnvironment = bgfx::createTextureCube(resolution, false, 1,
+						bgfx::TextureFormat::RGBA16F, BGFX_TEXTURE_COMPUTE_WRITE |
+						BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP | BGFX_SAMPLER_W_CLAMP);
+					bgfx::setName(capture.diffuseEnvironment, "Sky light HDR without solar disc");
 					capture.resolution = resolution; capture.captured = false;
 				}
 				if (_component.isStatic && capture.captured) { return; }
@@ -62,6 +72,7 @@ namespace frost
 				const float parameters[] = { float(resolution), _atmosphere->active ? 1.0f : 0.0f, 0, 0 };
 				bgfx::setUniform(_sky->parameters, parameters);
 				bgfx::setImage(3, capture.environment, 0, bgfx::Access::Write);
+				bgfx::setImage(4, capture.diffuseEnvironment, 0, bgfx::Access::Write);
 				bgfx::dispatch(kRenderPassSkyCapture, _sky->capture, uint32_t(resolution + 7) / 8, uint32_t(resolution + 7) / 8, 6);
 				capture.captured = true;
 			});
@@ -69,13 +80,18 @@ namespace frost
 			{
 				if (_capture.seen) { return false; }
 				if (bgfx::isValid(_capture.environment)) { bgfx::destroy(_capture.environment); }
+				if (bgfx::isValid(_capture.diffuseEnvironment)) { bgfx::destroy(_capture.diffuseEnvironment); }
 				return true;
 			});
 		}
 		static void shutdown(ResMutT<SkyLightResource> _sky)
 		{
 			FROST_PROFILER_SCOPE("SkyLightSystem::shutdown", 0xff66aadd);
-			for (const auto& capture : _sky->captures) { if (bgfx::isValid(capture.environment)) { bgfx::destroy(capture.environment); } }
+			for (const auto& capture : _sky->captures)
+			{
+				if (bgfx::isValid(capture.environment)) { bgfx::destroy(capture.environment); }
+				if (bgfx::isValid(capture.diffuseEnvironment)) { bgfx::destroy(capture.diffuseEnvironment); }
+			}
 			_sky->captures.clear();
 			bgfx::destroy(_sky->capture); bgfx::destroy(_sky->parameters);
 		}

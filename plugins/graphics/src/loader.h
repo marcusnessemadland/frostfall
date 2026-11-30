@@ -102,6 +102,31 @@ namespace frost
 				}
 			}
 		}
+		// Diffuse rays have a wide footprint. Retain the cooked mip tail instead of
+		// duplicating full-resolution raster textures in the software scene buffer.
+		for (uint8_t ii = 0; ii < image.m_numMips; ++ii)
+		{
+			bimg::ImageMip mip;
+			bimg::imageGetRawData(image, 0, ii, data, size, mip);
+			if (max(mip.m_width, mip.m_height) > 128 && ii + 1 < image.m_numMips) { continue; }
+			if (0 == texture.rayMips)
+			{
+				texture.rayWidth = uint16_t(max(1u, image.m_width >> ii));
+				texture.rayHeight = uint16_t(max(1u, image.m_height >> ii));
+			}
+			std::vector<uint32_t> rgba(size_t(mip.m_width) * mip.m_height);
+			bx::DefaultAllocator allocator;
+			bimg::imageDecodeToRgba8(&allocator, rgba.data(), mip.m_data, mip.m_width,
+				mip.m_height, mip.m_width * 4, mip.m_format);
+			const uint32_t width = max(1u, image.m_width >> ii);
+			const uint32_t height = max(1u, image.m_height >> ii);
+			for (uint32_t y = 0; y < height; ++y)
+			{
+				texture.rayTexels.insert(texture.rayTexels.end(), rgba.data() + y * mip.m_width,
+					rgba.data() + y * mip.m_width + width);
+			}
+			++texture.rayMips;
+		}
 		texture.refCount = 1;
 		s_textureContext->refs[handle.idx] = std::move(texture);
 		return handle;

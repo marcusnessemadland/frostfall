@@ -230,7 +230,7 @@ namespace frost
 		FROST_REFLECT(RectLightComponent, color, intensity, range, sourceRadius, width, height, twoSided, castShadows, cacheShadows);
 	};
 
-	/// Captures the sky as a raw HDR cubemap. Color/intensity are reserved for future GI.
+	/// Captures the sky in HDR. Color and intensity scale diffuse environment lighting.
 	struct SkyLightComponent
 	{
 		Vec3 color = { 1.0f, 1.0f, 1.0f };
@@ -342,6 +342,10 @@ namespace frost
 		double spatialUpdateMs = 0, bvhBuildMs = 0, bvhRefitMs = 0;
 		uint64_t meshBvhBytes = 0;
 		uint64_t raySceneBytes = 0, rayUploadBytes = 0;
+		uint32_t giProbes = 0, giRays = 0;
+		uint64_t giBytes = 0;
+		uint16_t giProbeCount[3] = {};
+		uint32_t bvhDebugNodes = 0, bvhDebugEntity = UINT32_MAX;
 	};
 
 	/// A ray is origin + direction * distance. Direction need not be normalized.
