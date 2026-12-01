@@ -9,7 +9,8 @@ $input v_texcoord0
 
 #include "../common/common.sh"
 SAMPLER2D(s_scene, 0);
-uniform vec4 u_outputParameters; // x: exposure multiplier, y: dither.
+SAMPLER2D(s_bloom, 1);
+uniform vec4 u_outputParameters; // x: exposure multiplier, y: dither, z: data view, w: bloom fraction.
 
 // John Hable's Uncharted 2 filmic curve, evaluated in linear space.
 // https://filmicworlds.com/blog/filmic-tonemapping-operators/
@@ -38,9 +39,14 @@ vec3 toneMapUncharted2(vec3 _color)
 void main()
 {
 	vec3 scene = max(texture2D(s_scene, v_texcoord0).rgb, vec3_splat(0.0));
-	vec3 color = toneMapUncharted2(scene * u_outputParameters.x);
+	// Scatter a fraction of radiance without increasing the energy of a uniform image.
+	if (u_outputParameters.w > 0.0)
+	{
+		scene = mix(scene, texture2D(s_bloom, v_texcoord0).rgb, u_outputParameters.w);
+	}
+	vec3 color = u_outputParameters.z > 0.5 ? scene : toGammaAccurate(toneMapUncharted2(scene * u_outputParameters.x));
 	// Dither in display space, then let the sRGB backbuffer perform final encoding.
 	float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-	color = toGammaAccurate(color) + vec3_splat((noise - 0.5) * u_outputParameters.y / 255.0);
+	color = color + vec3_splat((noise - 0.5) * u_outputParameters.y / 255.0);
 	gl_FragColor = vec4(toLinearAccurate(saturate(color)), 1.0);
 }

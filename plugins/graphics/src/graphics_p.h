@@ -58,7 +58,14 @@ namespace frost
 #include "cs_atmosphere_multiple_scattering.bin.h"
 #include "cs_atmosphere_sky_view.bin.h"
 #include "fs_sky_atmosphere.bin.h"
-#include "fs_emissive.bin.h"
+#include "fs_lighting.bin.h"
+#include "fs_bloom_downsample.bin.h"
+#include "fs_bloom_upsample.bin.h"
+#include "vs_debug_density.bin.h"
+#include "vs_debug_density_instanced.bin.h"
+#include "fs_debug_density.bin.h"
+#include "cs_debug_budget.bin.h"
+#include "fs_debug_view.bin.h"
 #include "vs_deferred_combine.bin.h"
 #include "fs_deferred_combine.bin.h"
 #include "vs_shadow.bin.h"
@@ -97,14 +104,25 @@ namespace frost
 	constexpr bgfx::ViewId kRenderPassLocalLight = kRenderPassLight + 1;
 	constexpr bgfx::ViewId kRenderPassSkyAtmosphere = kRenderPassLocalLight + 1;
 	constexpr bgfx::ViewId kRenderPassSkyCapture = kRenderPassSkyAtmosphere + 1;
-	constexpr bgfx::ViewId kRenderPassRay = kRenderPassSkyCapture + 1;
+	constexpr bgfx::ViewId kRenderPassRayUpload = kRenderPassSkyCapture + 1;
+	constexpr bgfx::ViewId kRenderPassRay = kRenderPassRayUpload + 1;
 	constexpr bgfx::ViewId kRenderPassGiRelocate = kRenderPassRay + 1;
 	constexpr bgfx::ViewId kRenderPassGiTrace = kRenderPassGiRelocate + 1;
 	constexpr bgfx::ViewId kRenderPassGiBlend = kRenderPassGiTrace + 1;
 	constexpr bgfx::ViewId kRenderPassGiLight = kRenderPassGiBlend + 1;
-	constexpr bgfx::ViewId kRenderPassGiProbes = kRenderPassGiLight + 1;
+	constexpr bgfx::ViewId kRenderPassComposition = kRenderPassGiLight + 1;
+	constexpr bgfx::ViewId kRenderPassSkyBackground = kRenderPassComposition + 1;
+	constexpr uint8_t kBloomLevels = 6;
+	constexpr bgfx::ViewId kRenderPassBloomDownsample = kRenderPassSkyBackground + 1;
+	constexpr bgfx::ViewId kRenderPassBloomUpsample = kRenderPassBloomDownsample + kBloomLevels;
+	constexpr bgfx::ViewId kRenderPassGiProbes = kRenderPassBloomUpsample + kBloomLevels - 1;
 	constexpr bgfx::ViewId kRenderPassBvh = kRenderPassGiProbes + 1;
-	constexpr bgfx::ViewId kRenderPassToneMap = kRenderPassBvh + 1;
+	constexpr bgfx::ViewId kRenderPassDebugRays = kRenderPassBvh + 1;
+	constexpr bgfx::ViewId kRenderPassDebugDensity = kRenderPassDebugRays + 1;
+	constexpr bgfx::ViewId kRenderPassDebugBudget = kRenderPassDebugDensity + 1;
+	constexpr bgfx::ViewId kRenderPassDebugView = kRenderPassDebugBudget + 1;
+	constexpr bgfx::ViewId kRenderPassDebugVertices = kRenderPassDebugView + 1;
+	constexpr bgfx::ViewId kRenderPassToneMap = kRenderPassDebugVertices + 1;
 
 	static const bgfx::EmbeddedShader s_embeddedShaders[] = {
 		BGFX_EMBEDDED_SHADER(vs_deferred_geom), BGFX_EMBEDDED_SHADER(vs_deferred_geom_instanced),
@@ -113,7 +131,8 @@ namespace frost
 		BGFX_EMBEDDED_SHADER(cs_sky_capture), BGFX_EMBEDDED_SHADER(cs_atmosphere_transmittance),
 		BGFX_EMBEDDED_SHADER(cs_atmosphere_multiple_scattering),
 		BGFX_EMBEDDED_SHADER(cs_atmosphere_sky_view), BGFX_EMBEDDED_SHADER(fs_sky_atmosphere),
-		BGFX_EMBEDDED_SHADER(fs_emissive), BGFX_EMBEDDED_SHADER(vs_deferred_combine),
+		BGFX_EMBEDDED_SHADER(fs_bloom_downsample), BGFX_EMBEDDED_SHADER(fs_bloom_upsample),
+		BGFX_EMBEDDED_SHADER(fs_lighting), BGFX_EMBEDDED_SHADER(vs_debug_density), BGFX_EMBEDDED_SHADER(vs_debug_density_instanced), BGFX_EMBEDDED_SHADER(fs_debug_density), BGFX_EMBEDDED_SHADER(cs_debug_budget), BGFX_EMBEDDED_SHADER(fs_debug_view), BGFX_EMBEDDED_SHADER(vs_deferred_combine),
 		BGFX_EMBEDDED_SHADER(fs_deferred_combine), BGFX_EMBEDDED_SHADER(vs_shadow),
 		BGFX_EMBEDDED_SHADER(vs_shadow_instanced), BGFX_EMBEDDED_SHADER(fs_shadow),
 		BGFX_EMBEDDED_SHADER(fs_shadow_masked), BGFX_EMBEDDED_SHADER(vs_local_shadow),
@@ -770,7 +789,7 @@ namespace frost
 		bgfx::ProgramHandle programs[2] = { BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE };
 		bgfx::ProgramHandle instancedPrograms[2] = { BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE };
 		uint64_t state = 0;
-		bool depthOnly = false;
+		bool depthOnly = false, indexed = true, materials = true;
 		ShadowCasters casters = ShadowCasters::All;
 		void (*bind)(const void*, uint8_t) = NULL;
 		const void* data = NULL;
@@ -981,9 +1000,9 @@ namespace frost
 					}
 				}
 				if (NULL != _pass.bind) { _pass.bind(_pass.data, view); }
-				if (NULL != batch.material) { bindMaterial(*batch.material, _uniforms, _pass.depthOnly); }
+				if (_pass.materials && NULL != batch.material) { bindMaterial(*batch.material, _uniforms, _pass.depthOnly); }
 				bgfx::setVertexBuffer(0, batch.group->vertexBuffer);
-				bgfx::setIndexBuffer(batch.group->indexBuffer, 0, batch.group->numIndices);
+				if (_pass.indexed) { bgfx::setIndexBuffer(batch.group->indexBuffer, 0, batch.group->numIndices); }
 				bgfx::ProgramHandle program = _pass.programs[variant];
 				if (count > 1)
 				{
@@ -997,6 +1016,7 @@ namespace frost
 				_stats.instances += count;
 				_stats.views[view] += count;
 				_stats.triangles += uint64_t(count) * batch.group->numIndices / 3;
+				_stats.vertices += uint64_t(count) * batch.group->numVertices;
 				if (NULL != batch.material && batch.material->masked) { ++_stats.masked; }
 				begin += count;
 			}
@@ -1049,10 +1069,16 @@ namespace frost
 	{
 		enum Enum { Color, NormalCoverage, Depth, MetallicRoughnessAO, Emissive, Count };
 	};
+	struct LightingBuffer
+	{
+		enum Enum { DirectDiffuse, DirectSpecular, SkyDiffuse, IndirectDiffuse, Count };
+	};
 	struct SceneTargets
 	{
 		bgfx::TextureHandle textures[GBuffer::Count] = { BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE };
 		bgfx::TextureHandle color = BGFX_INVALID_HANDLE;
+		bgfx::TextureHandle light[LightingBuffer::Count] = { BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE };
+		bgfx::FrameBufferHandle direct = BGFX_INVALID_HANDLE, indirect = BGFX_INVALID_HANDLE;
 		bgfx::FrameBufferHandle geometry = BGFX_INVALID_HANDLE, lighting = BGFX_INVALID_HANDLE;
 		bgfx::FrameBufferHandle debug = BGFX_INVALID_HANDLE;
 		uint16_t width = 0, height = 0;

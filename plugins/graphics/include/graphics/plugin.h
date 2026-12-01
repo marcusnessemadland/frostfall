@@ -22,7 +22,6 @@ namespace frost
 		uint16_t maxMaterials = 4096;
 
 		uint8_t workerThreads = 3; //!< Up to three preparation workers; zero uses the main thread.
-		bool preventBanding = true;
 	};
 
 	/// Runtime graphics configuration read every frame.
@@ -36,32 +35,70 @@ namespace frost
 		bool bvhCulling = true; //!< Disable to compare against exhaustive pass gathering.
 		bool lods = true;
 		bool rayQueries = false; //!< Upload the spatial scene for compute consumers.
-		bool rayDebug = false;	 //!< Display compute ray-hit normals. Also enables uploads.
+		float lodPixels = 128.0f;
+		bool diffuseGi = true;
+		bool preventBanding = true;
+	};
+
+	/// HDR lens scattering, evaluated every frame before tone mapping.
+	struct BloomSettings
+	{
+		bool enabled = true;
+		float intensity = 0.04f; //!< Fraction of scene radiance scattered by the lens, [0, 1].
+		float scatter = 0.7f; //!< Weight of the broader pyramid levels, [0, 1].
+	};
+
+	/// Viewport diagnostics. Budgets are counts, not estimates of GPU milliseconds.
+	struct GraphicsDebugView
+	{
+		enum Enum
+		{
+			Lit,
+			BaseColor,
+			Normals,
+			Roughness,
+			Metallic,
+			AmbientVisibility,
+			Emissive,
+			LinearDepth,
+			DirectDiffuse,
+			DirectSpecular,
+			SkyDiffuse,
+			IndirectDiffuse,
+			LightBudget,
+			ShadowBudget,
+			VertexBudget,
+			DirectionalShadow,
+			PointShadow,
+			SpotShadow,
+			DiffuseLighting,
+			RayNormals,
+
+			Count
+		};
+	};
+	FROST_REFLECT_ENUM(GraphicsDebugView::Enum, "Lit", "BaseColor", "Normals", "Roughness", "Metallic",
+		"AmbientVisibility", "Emissive", "LinearDepth", "DirectDiffuse", "DirectSpecular", "SkyDiffuse",
+		"IndirectDiffuse", "LightBudget", "ShadowBudget", "VertexBudget", "DirectionalShadow", "PointShadow",
+		"SpotShadow", "DiffuseLighting", "RayNormals");
+
+	struct GraphicsDebugSettings
+	{
+		GraphicsDebugView::Enum view = GraphicsDebugView::Lit;
+		uint32_t lightBudget = 4;
+		uint32_t shadowBudget = 64; //!< Shadow texel comparisons per pixel, upper bound.
+		uint32_t vertexBudget = 512; //!< Projected mesh vertices per 32-pixel tile.
+		float depthRange = 50.0f;
+		uint16_t shadowLayer = 0;
+		uint8_t shadowFace = 0;
+		bool staticShadows = false;
 		bool bvhDebug = false;
 		bool bvhDebugXray = false;
 		bool bvhDebugLeaves = false;
 		bool bvhDebugMesh = false;
+		bool bvhDebugInstances = false; //!< Display individual world-space mesh bounds in the scene view.
 		uint8_t bvhDebugDepth = 4;
 		int32_t bvhDebugEntity = -1; //!< -1 selects the mesh under the camera.
-		float lodPixels = 128.0f;
-		bool diffuseGi = true;
-		bool giProbes = false;
-		bool giIndirectOnly = false;
-		uint8_t giCascades = 4;
-		uint16_t giProbeCount[3] = { 20, 10, 20 };
-		uint16_t giRays = 128;
-		float giSpacing = 1.5f;
-		float giCascadeScale = 4.0f;
-		float giCascadeBlend = 2.0f; //!< Continuous transition width in probe cells.
-		float giMaxDistance = 500.0f;
-		float giHysteresis = 0.97f; //!< Probe-space blending; every probe updates every frame.
-		float giNormalBias = 0.05f; //!< World-space surface bias in meters.
-		float giViewBias = 0.0f;
-		float giIntensity = 1.0f;
-		float giProbeRadius = 0.12f;
-		int32_t giDebugCascade = -1; //!< -1 displays all cascades.
-		uint8_t giDebugMode = 0; //!< Irradiance, cascade, distance, or probe validity.
-		bool giShowInactive = true;
 	};
 
 	/// Creates the graphics api backend and handles rendering.

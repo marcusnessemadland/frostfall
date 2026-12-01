@@ -240,10 +240,39 @@ namespace frost
 		FROST_REFLECT(SkyLightComponent, color, intensity, isStatic, resolution);
 	};
 
-	/// Planned SSAO controls. Depth/normals and authored material AO are retained for its implementation.
-	struct AmbientOcclusionResource
+	struct ProbeView
 	{
-		bool enabled = true;
+		enum Enum
+		{
+			Irradiance,
+			SkyDiffuse,
+			IndirectDiffuse,
+			Distance,
+			Validity,
+
+			Count
+		};
+	};
+	FROST_REFLECT_ENUM(ProbeView::Enum, "Irradiance", "SkyDiffuse", "IndirectDiffuse", "Distance", "Validity");
+
+	/// One fixed DDGI volume. TransformComponent positions, rotates and scales its local bounds.
+	/// The first visible volume supplies diffuse GI; no volume means no diffuse GI.
+	struct ProbeVolumeComponent
+	{
+		Vec3 size = { 10.0f, 10.0f, 10.0f }; //!< Full local dimensions, centered on the entity.
+		float spacing = 1.0f; //!< Desired maximum world-space distance between probes.
+		uint16_t rays = 128;
+		float maxDistance = 500.0f;
+		float hysteresis = 0.97f; //!< Every probe updates every frame.
+		float normalBias = 0.05f;
+		float viewBias = 0.0f;
+		float intensity = 1.0f;
+		bool showProbes = false;
+		float probeRadius = 0.12f;
+		ProbeView::Enum probeView = ProbeView::Irradiance;
+		bool showInactive = true;
+		FROST_REFLECT(ProbeVolumeComponent, size, spacing, rays, maxDistance, hysteresis,
+			normalBias, viewBias, intensity, showProbes, probeRadius, probeView, showInactive);
 	};
 
 	struct LocalShadowResource
@@ -262,7 +291,7 @@ namespace frost
 	struct DirectionalShadowResource
 	{
 		Entity light;
-		uint16_t resolution = 1024;
+		uint16_t resolution = 4096;//1024;
 		float distance = 150.0f;
 		float splitLambda = 0.7f;
 		float casterDistance = 0.0f; //!< Zero includes the scene caster extent; positive values
@@ -321,7 +350,7 @@ namespace frost
 		uint32_t instances = 0;
 		uint32_t culled = 0;
 		uint32_t masked = 0;
-		uint64_t triangles = 0;
+		uint64_t triangles = 0, vertices = 0;
 		uint32_t nodesTested = 0, meshesTested = 0, candidates = 0;
 		uint32_t views[6] = {};
 	};

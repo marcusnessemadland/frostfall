@@ -29,7 +29,8 @@ namespace frost
 		static void startup(ResMutT<SkyAtmosphereResource> _sky)
 		{
 			FROST_PROFILER_SCOPE("SkyAtmosphereSystem::startup", 0xff66aadd);
-			bgfx::setViewName(kRenderPassSkyAtmosphere, "Sky Atmosphere");
+			bgfx::setViewName(kRenderPassSkyAtmosphere, "Sky Atmosphere LUTs");
+			bgfx::setViewName(kRenderPassSkyBackground, "Sky Background");
 			bgfx::setViewMode(kRenderPassSkyAtmosphere, bgfx::ViewMode::Sequential);
 			const auto type = bgfx::getRendererType();
 			_sky->transmittanceProgram = bgfx::createProgram(bgfx::createEmbeddedShader(s_embeddedShaders, type, "cs_atmosphere_transmittance"), true);
@@ -123,14 +124,14 @@ namespace frost
 			bgfx::setImage(3, _sky->skyView, 0, bgfx::Access::Write);
 			bgfx::dispatch(kRenderPassSkyAtmosphere, _sky->skyViewProgram, 24, 14);
 
-			bgfx::setViewRect(kRenderPassSkyAtmosphere, 0, 0, _frame->width, _frame->height);
-			bgfx::setViewFrameBuffer(kRenderPassSkyAtmosphere, _targets->lighting);
-			bgfx::setViewClear(kRenderPassSkyAtmosphere, BGFX_CLEAR_NONE);
+			bgfx::setViewRect(kRenderPassSkyBackground, 0, 0, _frame->width, _frame->height);
+			bgfx::setViewFrameBuffer(kRenderPassSkyBackground, _targets->lighting);
+			bgfx::setViewClear(kRenderPassSkyBackground, BGFX_CLEAR_NONE);
 			bind(*_sky);
 			bgfx::setUniform(_sky->inverseViewProjection, _frame->inverseViewProjection);
 			fullscreenTriangle(*_draws);
 			bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_DEPTH_TEST_EQUAL);
-			bgfx::submit(kRenderPassSkyAtmosphere, _sky->background);
+			bgfx::submit(kRenderPassSkyBackground, _sky->background);
 		}
 
 		static void shutdown(ResMutT<SkyAtmosphereResource> _sky)

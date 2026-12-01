@@ -3,6 +3,7 @@
  * License: See LICENSE in the project root.
  */
 #include "session.h"
+#include <graphics/plugin.h>
 #include <frost/profiler.h>
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -54,6 +55,7 @@ namespace frost::editor
 			const Record* parent = record(world.getParent(item.entity));
 			result += "{\"id\":" + quote(std::to_string(id)) +
 					  ",\"parent\":" + quote(std::to_string(parent ? parent->id : 0)) +
+					  ",\"folder\":" + quote(item.folder) +
 					  ",\"name\":" + quote(item.name) + ",\"entity\":" + quote(reflect_detail::read(item.entity)) + ",\"visible\":" + (item.previewVisible ? "true" : "false") + ",\"components\":[";
 			bool separator = false;
 			for (auto* type = getReflectTypes(); type; type = type->next)
@@ -80,6 +82,7 @@ namespace frost::editor
 												  !world.contains(item->entity);
 									   }),
 						selection.end());
+		const auto& debug = *world.getResource<GraphicsDebugSettings>();
 		std::string output =
 			"{\"title\":" + quote(desc.title) + ",\"scene\":" + quote(scene.empty() ? "Untitled" : utf8(scene.filename())) +
 			",\"untitled\":" + (scene.empty() ? "true" : "false") +
@@ -91,6 +94,10 @@ namespace frost::editor
 			",\"gamepadConnected\":" +
 			(world.getResource<InputResource>()->gamepad.connected ? "true" : "false") +
 			",\"gameMode\":" + (gameMode ? "true" : "false") + ",\"status\":" + quote(status) +
+			",\"debugView\":" + std::to_string(debug.view) +
+			",\"lightBudget\":" + std::to_string(debug.lightBudget) +
+			",\"shadowBudget\":" + std::to_string(debug.shadowBudget) +
+			",\"vertexBudget\":" + std::to_string(debug.vertexBudget) +
 			",\"cursor\":" + std::to_string(cursor) +
 			",\"undo\":" + quote(cursor ? "Undo " + history[cursor - 1].name : "Undo") +
 			",\"redo\":" +
@@ -113,6 +120,14 @@ namespace frost::editor
 				  quote(selection.size() == 1 ? find(selection.front())->name : "") +
 				  ",\"nodes\":";
 		output += nodes();
+		output += ",\"selectedFolder\":" + quote(selectedFolder) + ",\"folders\":[";
+		bool folderComma = false;
+		for (const auto& [id, folder] : folders)
+		{
+			if (folderComma) { output += ','; } folderComma = true;
+			output += "{\"id\":" + quote(id) + ",\"name\":" + quote(folder.name) + ",\"parent\":" + quote(folder.parent) + "}";
+		}
+		output += "]";
 		output += ",\"hierarchyVersion\":" + std::to_string(hierarchyVersion) + ",\"assetVersion\":" + std::to_string(assetVersion);
 		bool comma = false;
 		output += ",\"types\":[";
@@ -256,6 +271,39 @@ namespace frost::editor
 		}
 		if (action == "cancelCompile") { cancelCompile(); return "{}"; }
 		if (action == "visibility") { setVisible(std::stoull(arg(1)), arg(2) == "true"); return "{}"; }
+		if (action == "debugView")
+		{
+			const int view = std::stoi(arg(1));
+			if (view < 0 || view >= GraphicsDebugView::Count) { throw std::runtime_error("Invalid debug view."); }
+			world.getResourceMut<GraphicsDebugSettings>()->view = GraphicsDebugView::Enum(view);
+			return "{}";
+		}
+		if (action == "budgets")
+		{
+			uint32_t values[3];
+			for (uint32_t ii = 0; ii < 3; ++ii)
+			{
+				const int value = std::stoi(arg(ii + 1));
+				if (value < 1 || value > 1000000) { throw std::runtime_error("Budget limits must be between 1 and 1000000."); }
+				values[ii] = uint32_t(value);
+			}
+			auto& debug = *world.getResourceMut<GraphicsDebugSettings>();
+			debug.lightBudget = values[0]; debug.shadowBudget = values[1]; debug.vertexBudget = values[2];
+			return "{}";
+		}
+		if (action == "folderSelect")
+		{
+			if (!arg(1).empty() && !folders.contains(arg(1))) { throw std::runtime_error("Choose an outliner folder."); }
+			selectedFolder = arg(1); selection.clear(); return "{}";
+		}
+		if (action == "folderCreate" || action == "folderRename" || action == "folderMove" || action == "folderDelete")
+		{ return "{\"folder\":" + quote(editFolder(action, arg(1), args.size() > 2 ? arg(2) : "")) + "}"; }
+		if (action == "moveToFolder")
+		{
+			const Id id = std::stoull(arg(1));
+			moveToFolder(std::find(selection.begin(), selection.end(), id) != selection.end() ? selection : std::vector<Id>{id}, arg(2));
+			return "{}";
+		}
 		if (action == "cameraSettings")
 		{
 			float values[3];
@@ -276,6 +324,7 @@ namespace frost::editor
 		}
 		else if (action == "selectAll")
 		{
+			selectedFolder.clear();
 			activeAsset.clear();
 			selection.clear();
 			for (const auto& [id, item] : records)
@@ -465,6 +514,10 @@ namespace frost::editor
 												   !world.get<TransformComponent>(gameCamera) || !isVisible(world, gameCamera)))
 						gameCamera = entity;
 				});
+		// Match the scene camera's lens and exposure while retaining editor navigation.
+		const auto* camera = world.get<CameraComponent>(gameCamera);
+		*world.getMut<CameraComponent>(editorCamera) = camera && world.get<TransformComponent>(gameCamera) && isVisible(world, gameCamera)
+			? *camera : CameraComponent{};
 		active->entity = gameMode && world.get<CameraComponent>(gameCamera) &&
 								 world.get<TransformComponent>(gameCamera) && isVisible(world, gameCamera)
 							 ? gameCamera

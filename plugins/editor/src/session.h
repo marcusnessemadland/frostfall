@@ -25,11 +25,15 @@ namespace frost::editor
 	{
 		Id id = 0, parent = 0;
 		Entity entity;
-		std::string key, name;
+		std::string key, name, folder;
 		bool hidden = false;
 		bool previewVisible = true;
 		std::map<std::string, Fields> authored;
 		std::map<std::string, Fields> saved;
+	};
+	struct SceneFolder
+	{
+		std::string name, parent;
 	};
 	struct Value
 	{
@@ -83,6 +87,8 @@ namespace frost::editor
 		std::map<Id, Record> records;
 		std::unordered_map<uint64_t, Id> entityIds;
 		std::vector<Id> selection;
+		std::map<std::string, SceneFolder> folders;
+		std::string selectedFolder;
 		std::vector<Change> history;
 		std::map<fs::path, SourceDocument> documents;
 		struct BrowserEntry { fs::path path; std::string name, lowerName, type, guid; bool directory; bool stale = false; };
@@ -106,7 +112,8 @@ namespace frost::editor
 		std::string compilerLogPartial;
 		std::string compilerSignature;
 		size_t outputLogBytes = 0, compileTotal = 0, compileCompleted = 0, compileSkipped = 0;
-		int tool = 0, space = 0, dragAxis = -1;
+		int tool = 0, space = 0, dragAxis = -1, hoverAxis = -1;
+		Vec3 dragPlaneOrigin = {0, 0, 0}, dragPlaneNormal = {0, 0, 0}, dragPlaneStart = {0, 0, 0};
 		float snap = 1, cameraYaw = 0, cameraPitch = 0;
 		float cameraSpeed = 2, cameraBoost = 4, cameraSensitivity = 1;
 		POINT lastMouse{};
@@ -143,6 +150,8 @@ namespace frost::editor
 		void component(const std::string& name, bool add);
 		void hide(const std::vector<Id>& ids);
 		std::vector<Id> descendants(const std::vector<Id>& roots) const;
+		std::string editFolder(const std::string& action, const std::string& key, const std::string& value);
+		void moveToFolder(const std::vector<Id>& ids, const std::string& folder);
 		void create();
 		void erase();
 		void duplicate();

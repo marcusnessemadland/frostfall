@@ -96,6 +96,28 @@ namespace frost::editor
 						output += "\n[" + prefix + "/" + name + "/@assets]\n" + type->fields[k].name + " = " + std::to_string(type->fields[k].assetType) + "\n";
 			}
 			output += "\n[editor/" + item.key + "]\nname = " + item.name + "\n";
+			if (!item.folder.empty()) { output += "folder = " + item.folder + "\n"; }
+		}
+		std::set<std::string> usedFolders;
+		bool fullScene = true;
+		for (const auto& [id, item] : records)
+		{
+			if (!item.hidden && !included.contains(id)) { fullScene = false; }
+			if (!included.contains(id) || item.hidden) { continue; }
+			for (std::string folder = item.folder; !folder.empty(); folder = folders.at(folder).parent) { usedFolders.insert(folder); }
+		}
+		if (fullScene) { for (const auto& [id, folder] : folders) { usedFolders.insert(id); } }
+		if (!usedFolders.empty())
+		{
+			output += "\n[editor]\nfolders =";
+			for (const auto& id : usedFolders) { output += " " + id; }
+			output += "\n";
+			for (const auto& id : usedFolders)
+			{
+				const auto& folder = folders.at(id);
+				output += "\n[editor/folders/" + id + "]\nname = " + folder.name + "\n";
+				if (!folder.parent.empty()) { output += "parent = " + folder.parent + "\n"; }
+			}
 		}
 		return output;
 	}
@@ -177,10 +199,30 @@ namespace frost::editor
 		if (std::set<std::string>(keys.begin(), keys.end()).size() != keys.size())
 			throw std::runtime_error("Scene source has duplicate entity keys.");
 		std::map<std::string, Id> ids;
+		std::map<std::string, SceneFolder> preparedFolders;
+		if (auto list = sourceProperties.find("editor/folders"); list != sourceProperties.end())
+			for (const auto& key : words(list->second))
+			{
+				if (key.empty() || key.find_first_of("/\\[] \t\r\n") != std::string::npos || preparedFolders.contains(key))
+					throw std::runtime_error("Invalid or duplicate outliner folder key.");
+				const std::string prefix = "editor/folders/" + key;
+				const auto name = sourceProperties.find(prefix + "/name"), parent = sourceProperties.find(prefix + "/parent");
+				if (name == sourceProperties.end() || name->second.empty()) { throw std::runtime_error("Outliner folder name is missing."); }
+				preparedFolders[key] = {name->second, parent == sourceProperties.end() ? "" : parent->second};
+			}
+		for (const auto& [id, folder] : preparedFolders)
+		{
+			size_t depth = 0;
+			for (std::string parent = folder.parent; !parent.empty(); parent = preparedFolders.at(parent).parent)
+			{
+				if (!preparedFolders.contains(parent)) { throw std::runtime_error("Outliner folder parent is missing."); }
+				if (parent == id || depth++ >= preparedFolders.size()) { throw std::runtime_error("Outliner folder hierarchy contains a cycle."); }
+			}
+		}
 		// Validate every field on temporary typed values before changing the live world.
 		struct Prepared
 		{
-			std::string key, name, parent;
+			std::string key, name, parent, folder;
 			std::vector<Value> values;
 			std::map<std::string, Fields> authored;
 			std::map<std::string, Fields> references;
@@ -190,6 +232,8 @@ namespace frost::editor
 		{
 			Prepared item;
 			item.key = key;
+			if (auto folder = sourceProperties.find("editor/" + key + "/folder"); folder != sourceProperties.end()) { item.folder = folder->second; }
+			if (!item.folder.empty() && !preparedFolders.contains(item.folder)) { throw std::runtime_error("Entity outliner folder is missing."); }
 			item.name = sourceProperties.contains("editor/" + key + "/name")
 							? sourceProperties.at("editor/" + key + "/name")
 							: key;
@@ -265,6 +309,16 @@ namespace frost::editor
 				current = it->parent;
 			}
 		}
+		std::map<std::string, std::string> folderIds;
+		for (const auto& [id, folder] : preparedFolders) { folderIds[id] = replace ? id : "f_" + guidText(generateGuid()); }
+		if (replace) { folders.clear(); selectedFolder.clear(); }
+		for (const auto& [id, folder] : preparedFolders)
+		{
+			SceneFolder placed = folder;
+			if (!placed.parent.empty()) { placed.parent = folderIds.at(placed.parent); }
+			folders[folderIds.at(id)] = std::move(placed);
+		}
+		++hierarchyVersion;
 		if (replace)
 		{
 			// Older scene sources omitted custom components; preserve those on legacy reloads.
@@ -300,6 +354,7 @@ namespace frost::editor
 				existing = &addRecord(std::move(created));
 			}
 			existing->name = item.name;
+			existing->folder = item.folder.empty() ? "" : folderIds.at(item.folder);
 			existing->hidden = false;
 			existing->authored = item.authored;
 			for (const auto& value : item.values)
@@ -353,6 +408,7 @@ namespace frost::editor
 				if (!item.hidden)
 					ids.push_back(id);
 			hide(ids);
+			folders.clear(); selectedFolder.clear(); ++hierarchyVersion;
 			scene = target;
 			sceneGuid = guidText(generateGuid());
 			sourceState = ++serial;
@@ -406,6 +462,7 @@ namespace frost::editor
 		if (it == assets.entries.end())
 			throw std::runtime_error("Compile this asset before placing it in the scene.");
 		const auto before = selection;
+		const auto previousFolders = folders;
 		std::set<Id> old;
 		for (const auto& [id, item] : records)
 			old.insert(id);
@@ -456,15 +513,18 @@ namespace frost::editor
 				added.push_back(id);
 			}
 		const auto captured = capture(added);
+		const auto placedFolders = folders;
 		hide(added);
 		execute({"Place " + utf8(path.stem()),
-				 [this, captured, added]
+				 [this, captured, added, placedFolders]
 				 {
+					 folders = placedFolders; ++hierarchyVersion;
 					 restore(captured);
-					 selection = added;
+					 selection = added; selectedFolder.clear();
 				 },
-				 [this, added, before]
+				 [this, added, before, previousFolders]
 				 {
+					 folders = previousFolders; ++hierarchyVersion;
 					 hide(added);
 					 selection = before;
 				 }});

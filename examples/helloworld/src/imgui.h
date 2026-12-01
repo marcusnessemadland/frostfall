@@ -14,7 +14,8 @@ namespace
 {
 	struct ImGuiResource
 	{
-		bool visible = false;
+		bool visible = true;
+		bool preparation = false, gi = false, shadows = false, bloom = false, debug = false, appearance = false;
 	};
 
 	struct ImGuiSystem
@@ -30,54 +31,24 @@ namespace
 				"%.0f", ImGuiSliderFlags_AlwaysClamp);
 			ImGui::EndDisabled();
 			ImGui::Checkbox("Ray query uploads", &_settings.rayQueries);
-			ImGui::Checkbox("Ray hit normals", &_settings.rayDebug);
-			ImGui::SetItemTooltip("Show compute ray-hit normals. Also enables ray query uploads.");
+			ImGui::Checkbox("Prevent banding", &_settings.preventBanding);
 		}
 
 		static void diffuseGi(frost::World& _world)
 		{
 			auto& settings = *_world.getResourceMut<frost::GraphicsSettings>();
 			ImGui::Checkbox("Enabled", &settings.diffuseGi);
-			ImGui::Checkbox("Indirect only", &settings.giIndirectOnly);
-			ImGui::DragFloat("Intensity", &settings.giIntensity, 0.01f, 0.0f, 10.0f,
-				"%.2f", ImGuiSliderFlags_AlwaysClamp);
-			int cascades = settings.giCascades;
-			if (ImGui::SliderInt("Cascades", &cascades, 1, 4)) { settings.giCascades = uint8_t(cascades); }
-			int counts[] = { settings.giProbeCount[0], settings.giProbeCount[1], settings.giProbeCount[2] };
-			const int limit = int(frost::min(48u,
-				uint32_t(frost::sqrt(float(bgfx::getCaps()->limits.maxTextureSize / 18)))));
-			if (ImGui::DragInt3("Probes XYZ", counts, 1.0f, 4, limit,
-				"%d", ImGuiSliderFlags_AlwaysClamp))
-			{
-				for (uint8_t axis = 0; axis < 3; ++axis) { settings.giProbeCount[axis] = uint16_t(counts[axis]); }
-			}
-			ImGui::DragFloat("Probe spacing", &settings.giSpacing, 0.1f, 0.1f, 100.0f,
-				"%.1f m", ImGuiSliderFlags_AlwaysClamp);
-			ImGui::SliderFloat("Cascade scale", &settings.giCascadeScale, 2.0f, 4.0f, "%.2f");
-			ImGui::SliderFloat("Cascade blend (cells)", &settings.giCascadeBlend, 0.5f, 4.0f, "%.1f");
-			int rays = settings.giRays / 64;
-			if (ImGui::SliderInt("Ray groups (64 rays)", &rays, 1, 8)) { settings.giRays = uint16_t(rays * 64); }
-			ImGui::DragFloat("Ray distance", &settings.giMaxDistance, 1.0f, 1.0f, 10000.0f,
-				"%.0f m", ImGuiSliderFlags_AlwaysClamp);
-			ImGui::SliderFloat("Hysteresis", &settings.giHysteresis, 0.0f, 0.995f, "%.3f");
-			ImGui::SetItemTooltip("Probe-space history blending. All probes trace every frame; no TAA.");
-			ImGui::SliderFloat("Normal bias", &settings.giNormalBias, 0.0f, 0.5f, "%.3f m");
-			ImGui::SliderFloat("View bias", &settings.giViewBias, 0.0f, 0.5f, "%.3f m");
-			ImGui::Separator();
-			ImGui::Checkbox("Display probes", &settings.giProbes);
-			ImGui::Checkbox("Show inactive probes", &settings.giShowInactive);
-			ImGui::SliderInt("Display cascade", &settings.giDebugCascade, -1, int(settings.giCascades) - 1);
-			ImGui::SetItemTooltip("-1 displays all cascades.");
-			int mode = settings.giDebugMode;
-			if (ImGui::Combo("Probe display", &mode, "Irradiance\0Cascade\0Distance\0Validity\0"))
-			{ settings.giDebugMode = uint8_t(mode); }
-			ImGui::SetItemTooltip("Irradiance shows actual lighting; unlit and invalid probes are black.\n"
-				"Cascade and validity modes use diagnostic colors, independent of lighting.");
-			ImGui::DragFloat("Probe radius", &settings.giProbeRadius, 0.01f, 0.01f, 2.0f,
-				"%.2f m", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::TextUnformatted("Grid bounds and spacing are authored on ProbeVolumeComponent.");
+			_world.query<frost::Entity, const frost::ProbeVolumeComponent&>().each(
+				[&](frost::Entity _entity, const frost::ProbeVolumeComponent& _volume)
+				{
+					ImGui::Text("Volume entity %u: %.1f x %.1f x %.1f m", _entity.idx, _volume.size.x, _volume.size.y, _volume.size.z);
+					ImGui::Text("Spacing %.2f m, %u rays, history %.3f", _volume.spacing, _volume.rays, _volume.hysteresis);
+				});
+			ImGui::TextWrapped("Probe quality, intensity and visualization belong to the probe volume. Select its entity in the editor to edit and save them.");
 			const auto& stats = *_world.getResource<frost::GraphicsStatsResource>();
 			ImGui::Separator();
-			ImGui::Text("%u probes, %u rays / frame", stats.giProbes, stats.giRays);
+			ImGui::Text("%u probes, up to %u rays / frame", stats.giProbes, stats.giRays);
 			ImGui::Text("Actual grid: %u x %u x %u", stats.giProbeCount[0],
 				stats.giProbeCount[1], stats.giProbeCount[2]);
 			ImGui::Text("GI storage: %.1f MB", double(stats.giBytes) / (1024.0 * 1024.0));
@@ -85,7 +56,7 @@ namespace
 
 		static void bvh(frost::World& _world)
 		{
-			auto& settings = *_world.getResourceMut<frost::GraphicsSettings>();
+			auto& settings = *_world.getResourceMut<frost::GraphicsDebugSettings>();
 			ImGui::Checkbox("Display BVH", &settings.bvhDebug);
 			ImGui::Checkbox("Mesh BVH", &settings.bvhDebugMesh);
 			ImGui::SetItemTooltip("Show the selected mesh's triangle BVH. Otherwise show the scene BVHs.\n"
@@ -94,10 +65,18 @@ namespace
 			{
 				ImGui::InputInt("Entity (-1: camera ray)", &settings.bvhDebugEntity);
 			}
+			else
+			{
+				ImGui::Checkbox("Individual instance bounds", &settings.bvhDebugInstances);
+				ImGui::SetItemTooltip("The scene BVH groups mesh instances, with up to four in each leaf.\n"
+					"Enable this to inspect each instance's world bounds. Mesh BVHs contain triangles.");
+			}
+			ImGui::BeginDisabled(!settings.bvhDebugMesh && settings.bvhDebugInstances);
 			ImGui::Checkbox("All leaf nodes", &settings.bvhDebugLeaves);
 			ImGui::BeginDisabled(settings.bvhDebugLeaves);
 			int depth = settings.bvhDebugDepth;
 			if (ImGui::SliderInt("Tree depth", &depth, 0, 48)) { settings.bvhDebugDepth = uint8_t(depth); }
+			ImGui::EndDisabled();
 			ImGui::EndDisabled();
 			ImGui::Checkbox("X-ray bounds", &settings.bvhDebugXray);
 			const auto& stats = *_world.getResource<frost::GraphicsStatsResource>();
@@ -167,62 +146,120 @@ namespace
 			if (ImGui::MenuItem("Classic theme")) { ImGui::StyleColorsClassic(); }
 		}
 
+		static void diagnostics(frost::World& _world)
+		{
+			auto& settings = *_world.getResourceMut<frost::GraphicsDebugSettings>();
+			static const char* views[] = { "Lit", "Base color", "Normals", "Roughness", "Metallic", "Ambient visibility", "Emissive", "Linear depth", "Direct diffuse", "Direct specular", "Sky diffuse", "Indirect diffuse", "Light budget", "Shadow budget", "Vertex budget", "Directional shadow atlas", "Point shadow face", "Spot shadow layer", "Diffuse lighting", "Ray hit normals" };
+			int view = settings.view;
+			if (ImGui::Combo("View", &view, views, frost::GraphicsDebugView::Count)) { settings.view = frost::GraphicsDebugView::Enum(view); }
+			if (settings.view >= frost::GraphicsDebugView::LightBudget && settings.view <= frost::GraphicsDebugView::VertexBudget)
+			{
+				uint32_t* value = settings.view == frost::GraphicsDebugView::LightBudget ? &settings.lightBudget : settings.view == frost::GraphicsDebugView::ShadowBudget ? &settings.shadowBudget : &settings.vertexBudget;
+				int limit = int(*value);
+				if (ImGui::DragInt("Budget", &limit, 1, 1, 1000000, "%d", ImGuiSliderFlags_AlwaysClamp)) { *value = uint32_t(limit); }
+				ImGui::TextWrapped("Green below budget, yellow at budget, red over, magenta over 2x. Light overlap uses numbered tiles; shadow work colors receivers; vertex density includes visible vertex dots.");
+				ImGui::TextWrapped(settings.view == frost::GraphicsDebugView::LightBudget ? "Maximum influencing lights per visible pixel."
+					: settings.view == frost::GraphicsDebugView::ShadowBudget ? "Shadow texel comparisons at each visible pixel, upper bound including filters, cascade blending, static + dynamic samples. Shadow-map rendering cost is separate."
+					: "Smooth projected vertex density over 32px neighborhoods, including seams, instances and occluded geometry. White dots mark visible vertices.");
+			}
+			if (settings.view == frost::GraphicsDebugView::LinearDepth) { ImGui::DragFloat("Depth range", &settings.depthRange, .1f, .1f, 10000, "%.1f m", ImGuiSliderFlags_AlwaysClamp); }
+			if (settings.view >= frost::GraphicsDebugView::DirectionalShadow && settings.view <= frost::GraphicsDebugView::SpotShadow)
+			{
+				int layer = settings.shadowLayer, face = settings.shadowFace;
+				if (ImGui::DragInt("Layer", &layer, 1, 0, 65535, "%d", ImGuiSliderFlags_AlwaysClamp)) { settings.shadowLayer = uint16_t(layer); }
+				if (ImGui::SliderInt("Cube face", &face, 0, 5)) { settings.shadowFace = uint8_t(face); }
+				ImGui::Checkbox("Static cache", &settings.staticShadows);
+			}
+			ImGui::SeparatorText("Spatial hierarchy");
+			bvh(_world);
+		}
 		static void update(frost::World& _world)
 		{
 			const auto& input = *_world.getResource<frost::InputResource>();
 			auto& state = *_world.getResourceMut<ImGuiResource>();
 			if (input.focused && input.pressed[frost::Key::F1]) { state.visible = !state.visible; }
-			if (!state.visible || !ImGui::BeginMainMenuBar()) { return; }
-			if (ImGui::BeginMenu("Graphics"))
+			if (state.visible && ImGui::BeginMainMenuBar())
 			{
-				graphics(*_world.getResourceMut<frost::GraphicsSettings>());
-				ImGui::Checkbox("Prevent banding",
-					&_world.getResourceMut<frost::GraphicsDesc>()->preventBanding);
-				ImGui::Separator();
-				if (ImGui::BeginMenu("Directional shadows"))
+				if (ImGui::BeginMenu("Graphics"))
 				{
-					directionalShadows(_world);
+					ImGui::MenuItem("Preparation", nullptr, &state.preparation);
+					ImGui::MenuItem("GI", nullptr, &state.gi);
+					ImGui::MenuItem("Shadows", nullptr, &state.shadows);
+					ImGui::MenuItem("Bloom", nullptr, &state.bloom);
+					ImGui::MenuItem("Debug views", nullptr, &state.debug);
 					ImGui::EndMenu();
 				}
-				if (ImGui::BeginMenu("Diffuse GI"))
+				if (ImGui::BeginMenu("ImGui"))
 				{
-					diffuseGi(_world);
+					ImGui::MenuItem("Appearance", nullptr, &state.appearance);
 					ImGui::EndMenu();
 				}
-				if (ImGui::BeginMenu("BVH"))
+				ImGui::EndMainMenuBar();
+			}
+			if (state.preparation)
+			{
+				ImGui::SetNextWindowSize(ImVec2(360, 340), ImGuiCond_FirstUseEver);
+				if (ImGui::Begin("Graphics: Preparation", &state.preparation))
 				{
-					bvh(_world);
-					ImGui::EndMenu();
+					graphics(*_world.getResourceMut<frost::GraphicsSettings>());
+					const auto& stats = *_world.getResource<frost::GraphicsStatsResource>();
+					ImGui::SeparatorText("Submitted geometry");
+					ImGui::Text("%u visible / %u meshes, %u draws", stats.visibleMeshes, stats.meshes, stats.geometry.draws);
+					ImGui::Text("%llu vertices, %llu triangles", static_cast<unsigned long long>(stats.geometry.vertices), static_cast<unsigned long long>(stats.geometry.triangles));
+					ImGui::Text("Spatial update %.2f ms, BVH %.2f ms", stats.spatialUpdateMs, stats.bvhBuildMs + stats.bvhRefitMs);
 				}
-				if (ImGui::BeginMenu("Local shadows"))
+				ImGui::End();
+			}
+			if (state.gi)
+			{
+				ImGui::SetNextWindowSize(ImVec2(430, 280), ImGuiCond_FirstUseEver);
+				if (ImGui::Begin("Graphics: GI", &state.gi)) { diffuseGi(_world); }
+				ImGui::End();
+			}
+			if (state.shadows)
+			{
+				ImGui::SetNextWindowSize(ImVec2(420, 500), ImGuiCond_FirstUseEver);
+				if (ImGui::Begin("Graphics: Shadows", &state.shadows))
 				{
-					localShadows(*_world.getResourceMut<frost::LocalShadowResource>());
-					ImGui::EndMenu();
+					if (ImGui::BeginTabBar("Shadows"))
+					{
+						if (ImGui::BeginTabItem("Directional")) { directionalShadows(_world); ImGui::EndTabItem(); }
+						if (ImGui::BeginTabItem("Local")) { localShadows(*_world.getResourceMut<frost::LocalShadowResource>()); ImGui::EndTabItem(); }
+						ImGui::EndTabBar();
+					}
+					const auto& stats = *_world.getResource<frost::GraphicsStatsResource>();
+					ImGui::SeparatorText("Shadow rendering");
+					ImGui::Text("Directional: %u draws, %llu triangles", stats.shadows.draws, static_cast<unsigned long long>(stats.shadows.triangles));
+					ImGui::Text("Local: %u captures, %u draws, %llu triangles", stats.shadowCaptures, stats.localShadows.draws, static_cast<unsigned long long>(stats.localShadows.triangles));
+					ImGui::Text("Static rebuilds: %u draws, %llu triangles", stats.cachedLocalShadows.draws, static_cast<unsigned long long>(stats.cachedLocalShadows.triangles));
 				}
-				ImGui::BeginDisabled();
-				ImGui::Checkbox("Ambient occlusion (planned)",
-					&_world.getResourceMut<frost::AmbientOcclusionResource>()->enabled);
-				ImGui::EndDisabled();
-				ImGui::SetItemTooltip("SSAO is not implemented yet.");
-				ImGui::EndMenu();
+				ImGui::End();
 			}
-			if (ImGui::BeginMenu("Device"))
+			if (state.debug)
 			{
-				ImGui::TextDisabled("No runtime settings.");
-				ImGui::EndMenu();
+				ImGui::SetNextWindowSize(ImVec2(450, 470), ImGuiCond_FirstUseEver);
+				if (ImGui::Begin("Graphics: Debug views", &state.debug)) { diagnostics(_world); }
+				ImGui::End();
 			}
-			if (ImGui::BeginMenu("Scene"))
+			if (state.bloom)
 			{
-				ImGui::TextDisabled("No runtime settings.");
-				ImGui::EndMenu();
+				if (ImGui::Begin("Graphics: Bloom", &state.bloom))
+				{
+					auto& settings = *_world.getResourceMut<frost::BloomSettings>();
+					ImGui::Checkbox("Enabled", &settings.enabled);
+					ImGui::BeginDisabled(!settings.enabled);
+					ImGui::SliderFloat("Intensity", &settings.intensity, 0.0f, 1.0f, "%.3f");
+					ImGui::SliderFloat("Scatter", &settings.scatter, 0.0f, 1.0f, "%.2f");
+					ImGui::EndDisabled();
+					ImGui::TextWrapped("HDR lens scattering before tone mapping. Higher scatter gives broader halos. Debug views bypass bloom.");
+				}
+				ImGui::End();
 			}
-			if (ImGui::BeginMenu("ImGui"))
+			if (state.appearance)
 			{
-				imgui();
-				ImGui::EndMenu();
+				if (ImGui::Begin("ImGui: Appearance", &state.appearance)) { imgui(); }
+				ImGui::End();
 			}
-			if (ImGui::MenuItem("Hide menu (F1)")) { state.visible = false; }
-			ImGui::EndMainMenuBar();
 		}
 	};
 

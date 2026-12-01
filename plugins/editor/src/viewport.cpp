@@ -278,11 +278,34 @@ namespace frost::editor
 		}
 		return axes[index];
 	}
+	static Vec3 screenPoint(const Session& session, const Vec3& point);
+	static float gizmoScale()
+	{
+		return ImGui::GetCurrentContext() ? std::max(.001f, ImGui::GetIO().DisplayFramebufferScale.y) : 1.0f;
+	}
 	static float gizmoSize(const Session& session, const Vec3& point)
 	{
-		const auto* transform = session.world.get<TransformComponent>(
-			session.world.getResource<ActiveCameraResource>()->entity);
-		return transform ? std::max(.2f, length(sub(transform->position, point)) * .12f) : 1.0f;
+		const float height = float(std::max(1u, session.world.getResource<DisplayResource>()->height));
+		const float depth = session.overlay.projection[15] == 1.0f ? 1.0f
+			: std::max(.01f, frost::abs(mul(point, session.overlay.view).z));
+		return 180.0f * depth * gizmoScale() / std::max(.001f, height * session.overlay.projection[5]);
+	}
+	static void planeCorners(const Session& session, const Vec3& origin, float size, int normal, Vec3* corners)
+	{
+		const Vec3 a = mul(axis(session, (normal + 1) % 3), size), b = mul(axis(session, (normal + 2) % 3), size);
+		corners[0] = add(origin, add(mul(a, .22f), mul(b, .22f)));
+		corners[1] = add(origin, add(mul(a, .42f), mul(b, .22f)));
+		corners[2] = add(origin, add(mul(a, .42f), mul(b, .42f)));
+		corners[3] = add(origin, add(mul(a, .22f), mul(b, .42f)));
+	}
+	static bool planePoint(const Ray& ray, const Vec3& origin, const Vec3& normal, Vec3& point)
+	{
+		const float denominator = dot(ray.direction, normal);
+		if (frost::abs(denominator) < .00001f) return false;
+		const float distance = dot(sub(origin, ray.origin), normal) / denominator;
+		if (distance < 0 || !isFinite(distance)) return false;
+		point = add(ray.origin, mul(ray.direction, distance));
+		return true;
 	}
 	static Vec3 ringPoint(const Session& session, const Vec3& origin, int index, float angle,
 						  float size)
@@ -326,40 +349,48 @@ namespace frost::editor
 			if (auto* item = find(id);
 				item && !item->hidden && world.get<TransformComponent>(item->entity))
 				hasTransform = true;
-		if (hasTransform)
+		if (hasTransform && ImGui::GetCurrentContext() && mul(center(*this), overlay.view).z > 0)
 		{
+			auto* draw = ImGui::GetBackgroundDrawList();
 			const Vec3 origin = center(*this);
 			const float size = gizmoSize(*this, origin);
+			const ImVec2 scale = ImGui::GetIO().DisplayFramebufferScale;
+			const auto point = [&](const Vec3& p)
+			{
+				const Vec3 v = screenPoint(*this, p);
+				return ImVec2(v.x / std::max(.001f, scale.x), v.y / std::max(.001f, scale.y));
+			};
+			if (!dragging && ImGui::GetIO().WantCaptureMouse) hoverAxis = -1;
 			for (int index = 0; index < 3; ++index)
 			{
-				const uint32_t color = dragging && dragAxis == index ? 0xff70e8ff : colors[index];
+				const bool active = (dragging ? dragAxis : hoverAxis) == index;
+				const uint32_t color = active ? 0xff70e8ff : colors[index];
+				const float thickness = active ? 4.0f : 3.0f;
 				if (tool == 1)
 				{
 					for (int segment = 0; segment < 64; ++segment)
-						line(overlay, ringPoint(*this, origin, index, segment * kPi2 / 64, size),
-							 ringPoint(*this, origin, index, (segment + 1) * kPi2 / 64, size),
-							 color);
+						draw->AddLine(point(ringPoint(*this, origin, index, segment * kPi2 / 64, size)),
+							point(ringPoint(*this, origin, index, (segment + 1) * kPi2 / 64, size)), color, thickness);
 				}
 				else
 				{
-					const Vec3 direction = axis(*this, index),
-							   tip = add(origin, mul(direction, size));
-					line(overlay, origin, tip, color);
+					const ImVec2 start = point(origin), tip = point(add(origin, mul(axis(*this, index), size)));
+					const float dx = tip.x - start.x, dy = tip.y - start.y, length = std::max(1.0f, frost::sqrt(dx * dx + dy * dy));
+					draw->AddLine(start, tip, color, thickness);
 					if (tool == 0)
-					{
-						const Vec3 side = mul(axis(*this, (index + 1) % 3), size * .075f),
-								   base = sub(tip, mul(direction, size * .2f));
-						line(overlay, tip, add(base, side), color);
-						line(overlay, tip, sub(base, side), color);
-					}
-					else
-					{
-						float matrix[16];
-						mtxIdentity(matrix);
-						store(matrix + 12, tip);
-						const float half = size * .055f;
-						box(overlay, {{-half, -half, -half}, {half, half, half}}, matrix, color);
-					}
+						draw->AddTriangleFilled(tip, ImVec2(tip.x - dx / length * 13 - dy / length * 5, tip.y - dy / length * 13 + dx / length * 5),
+							ImVec2(tip.x - dx / length * 13 + dy / length * 5, tip.y - dy / length * 13 - dx / length * 5), color);
+					else draw->AddRectFilled(ImVec2(tip.x - 5, tip.y - 5), ImVec2(tip.x + 5, tip.y + 5), color);
+					draw->AddText(ImVec2(tip.x + 6, tip.y - 7), color, index == 0 ? "X" : index == 1 ? "Y" : "Z");
+				}
+				if (tool == 0)
+				{
+					Vec3 corners[4] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}}; planeCorners(*this, origin, size, index, corners);
+					ImVec2 quad[4]; for (int ii = 0; ii < 4; ++ii) quad[ii] = point(corners[ii]);
+					const bool planeActive = (dragging ? dragAxis : hoverAxis) == index + 3;
+					const uint32_t planeColor = planeActive ? 0xff70e8ff : colors[index];
+					draw->AddQuadFilled(quad[0], quad[1], quad[2], quad[3], (planeColor & 0xffffff) | (planeActive ? 0x88000000 : 0x44000000));
+					for (int ii = 0; ii < 4; ++ii) draw->AddLine(quad[ii], quad[(ii + 1) % 4], planeColor, planeActive ? 3.0f : 2.0f);
 				}
 			}
 		}
@@ -465,7 +496,7 @@ namespace frost::editor
 		const Vec3 forward = mul(Vec3{0, 0, 1}, transform->rotation);
 		transform->position = sub(target, mul(forward, radius * 2.5f));
 	}
-	static Vec3 screenPoint(Session& session, const Vec3& point)
+	static Vec3 screenPoint(const Session& session, const Vec3& point)
 	{
 		float combined[16];
 		mtxMul(combined, session.overlay.view, session.overlay.projection);
@@ -483,58 +514,60 @@ namespace frost::editor
 		const float ox = x - a.x - dx * t, oy = y - a.y - dy * t;
 		return frost::sqrt(ox * ox + oy * oy);
 	}
+	static int gizmoHit(Session& session, int x, int y)
+	{
+		bool hasTransform = false;
+		for (Id id : session.selection) if (auto* item = session.find(id); item && !item->hidden && session.world.get<TransformComponent>(item->entity)) hasTransform = true;
+		if (!hasTransform) return -1;
+		const Vec3 origin = center(session), projected = screenPoint(session, origin);
+		if (projected.z > 1.0f || projected.z < (bgfx::getCaps()->homogeneousDepth ? -1.0f : 0.0f)) return -1;
+		const float size = gizmoSize(session, origin);
+		if (session.tool == 0)
+			for (int normal = 0; normal < 3; ++normal)
+			{
+				Vec3 corners[4] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}}; planeCorners(session, origin, size, normal, corners);
+				for (Vec3& corner : corners) corner = screenPoint(session, corner);
+				float area = 0; bool positive = false, negative = false;
+				for (int ii = 0; ii < 4; ++ii)
+				{
+					const Vec3 a = corners[ii], b = corners[(ii + 1) % 4];
+					area += a.x * b.y - a.y * b.x;
+					const float side = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+					positive |= side > 0; negative |= side < 0;
+				}
+				if (frost::abs(area) > 32 * gizmoScale() * gizmoScale() && !(positive && negative)) return normal + 3;
+			}
+		float best = 12 * gizmoScale(); int result = -1;
+		for (int index = 0; index < 3; ++index)
+		{
+			const int segments = session.tool == 1 ? 64 : 1;
+			for (int segment = 0; segment < segments; ++segment)
+			{
+				const Vec3 a = session.tool == 1 ? ringPoint(session, origin, index, segment * kPi2 / 64, size)
+					: add(origin, mul(axis(session, index), size * .15f));
+				const Vec3 b = session.tool == 1 ? ringPoint(session, origin, index, (segment + 1) * kPi2 / 64, size)
+					: add(origin, mul(axis(session, index), size));
+				const float distance = segmentDistance(float(x), float(y), screenPoint(session, a), screenPoint(session, b));
+				if (distance < best) { best = distance; result = index; }
+			}
+		}
+		return result;
+	}
 	void Session::pointerDown(int x, int y, bool control)
 	{
 		if (gameMode || (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse))
 			return;
 		matrices();
-		dragAxis = -1;
-		bool hasTransform = false;
-		for (Id id : selection)
-			if (auto* item = find(id); item && world.get<TransformComponent>(item->entity))
-				hasTransform = true;
-		if (hasTransform)
-		{
-			const Vec3 origin = center(*this);
-			const float size = gizmoSize(*this, origin);
-			float best = 9;
-			for (int index = 0; index < 3; ++index)
-			{
-				if (tool == 1)
-				{
-					for (int segment = 0; segment < 64; ++segment)
-					{
-						const float distance = segmentDistance(
-							float(x), float(y),
-							screenPoint(*this,
-										ringPoint(*this, origin, index, segment * kPi2 / 64, size)),
-							screenPoint(*this, ringPoint(*this, origin, index,
-														 (segment + 1) * kPi2 / 64, size)));
-						if (distance < best)
-						{
-							best = distance;
-							dragAxis = index;
-						}
-					}
-				}
-				else
-				{
-					const float distance = segmentDistance(
-						float(x), float(y),
-						screenPoint(*this, add(origin, mul(axis(*this, index), size * .15f))),
-						screenPoint(*this, add(origin, mul(axis(*this, index), size))));
-					if (distance < best)
-					{
-						best = distance;
-						dragAxis = index;
-					}
-				}
-			}
-		}
+		dragAxis = gizmoHit(*this, x, y);
 		if (dragAxis < 0)
 		{
 			select(pick(float(x), float(y)), control ? 1 : 0);
 			return;
+		}
+		if (tool == 0 && dragAxis >= 3)
+		{
+			dragPlaneOrigin = center(*this); dragPlaneNormal = axis(*this, dragAxis - 3);
+			if (!planePoint(ray(float(x), float(y)), dragPlaneOrigin, dragPlaneNormal, dragPlaneStart)) { dragAxis = -1; return; }
 		}
 		dragging = true;
 		dragX = x;
@@ -569,11 +602,27 @@ namespace frost::editor
 	void Session::pointerMove(int x, int y)
 	{
 		if (!dragging)
+		{
+			matrices();
+			hoverAxis = x < 0 || y < 0 || (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)
+				? -1 : gizmoHit(*this, x, y);
 			return;
+		}
+		const bool plane = tool == 0 && dragAxis >= 3;
+		Vec3 planeDelta = {0, 0, 0};
+		if (plane)
+		{
+			Vec3 point{0, 0, 0};
+			if (!planePoint(ray(float(x), float(y)), dragPlaneOrigin, dragPlaneNormal, point)) return;
+			const Vec3 a = axis(*this, (dragAxis - 3 + 1) % 3), b = axis(*this, (dragAxis - 3 + 2) % 3);
+			float u = dot(sub(point, dragPlaneStart), a), v = dot(sub(point, dragPlaneStart), b);
+			if (snapping && snap > 0) { u = std::round(u / snap) * snap; v = std::round(v / snap) * snap; }
+			planeDelta = add(mul(a, u), mul(b, v));
+		}
 		for (const auto& [id, before] : dragBefore)
 			if (auto* item = find(id))
 				world.insert(item->entity, before);
-		const Vec3 origin = center(*this), direction = axis(*this, dragAxis);
+		const Vec3 origin = center(*this), direction = axis(*this, dragAxis % 3);
 		const float size = gizmoSize(*this, origin);
 		const Vec3 a = screenPoint(*this, origin),
 				   b = screenPoint(*this, add(origin, mul(direction, size)));
@@ -598,7 +647,7 @@ namespace frost::editor
 			if (tool == 0)
 			{
 				const Vec3 delta =
-					sub(mul(add(origin, mul(direction, amount)), inverse), mul(origin, inverse));
+					sub(mul(add(origin, plane ? planeDelta : mul(direction, amount)), inverse), mul(origin, inverse));
 				transform->position = add(before.position, delta);
 			}
 			else if (tool == 1)

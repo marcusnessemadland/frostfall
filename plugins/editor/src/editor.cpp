@@ -147,7 +147,7 @@ namespace frost
 		app.getWorld().initResource<EditorDesc>();
 		app.addSystems(EcsStage::PreUpdate, editor::beforeFrame);
 		app.addSystems(EcsStage::Update, editor::beforeRender);
-		app.addSystems(EcsStage::PostUpdate, editor::draw);
+		app.addSystems(EcsStage::Update, editor::draw);
 		app.setRunner(editor::runner);
 	}
 } // namespace frost

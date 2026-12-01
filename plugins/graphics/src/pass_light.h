@@ -13,7 +13,9 @@ namespace frost
 {
 	struct LightResource
 	{
-		bgfx::ProgramHandle program = BGFX_INVALID_HANDLE, emission = BGFX_INVALID_HANDLE;
+		bgfx::ProgramHandle program = BGFX_INVALID_HANDLE, composition = BGFX_INVALID_HANDLE;
+		bgfx::UniformHandle directDiffuse = BGFX_INVALID_HANDLE, directSpecular = BGFX_INVALID_HANDLE;
+		bgfx::UniformHandle skyDiffuse = BGFX_INVALID_HANDLE, indirectDiffuse = BGFX_INVALID_HANDLE;
 		bgfx::UniformHandle s_normal = BGFX_INVALID_HANDLE;
 		bgfx::UniformHandle s_albedo = BGFX_INVALID_HANDLE;
 		bgfx::UniformHandle u_sunDirection = BGFX_INVALID_HANDLE;
@@ -51,7 +53,12 @@ namespace frost
 			_light->u_sunDirection = bgfx::createUniform("u_sunDirection", bgfx::UniformType::Vec4);
 			_light->u_sunLuminance = bgfx::createUniform("u_sunLuminance", bgfx::UniformType::Vec4);
 
-			_light->emission = createProgram("vs_deferred_light", "fs_emissive");
+			_light->composition = createProgram("vs_deferred_light", "fs_lighting");
+			_light->directDiffuse = bgfx::createUniform("s_directDiffuse", bgfx::UniformType::Sampler);
+			_light->directSpecular = bgfx::createUniform("s_directSpecular", bgfx::UniformType::Sampler);
+			_light->skyDiffuse = bgfx::createUniform("s_skyDiffuse", bgfx::UniformType::Sampler);
+			_light->indirectDiffuse = bgfx::createUniform("s_indirectDiffuse", bgfx::UniformType::Sampler);
+			bgfx::setViewName(kRenderPassComposition, "Lighting Composition");
 		}
 		static void collect(World& _world, ResMutT<TransformResource> _transforms,
 			QueryT<Entity, const DirectionalLightComponent&> _lights, ResMutT<DirectionalLightResource> _directional)
@@ -94,15 +101,10 @@ namespace frost
 			if (0 == _frame->width || 0 == _frame->height) { return; }
 
 			bgfx::setViewRect(kRenderPassLight, 0, 0, _frame->width, _frame->height);
-			bgfx::setViewFrameBuffer(kRenderPassLight, _targets->lighting);
+			bgfx::setViewFrameBuffer(kRenderPassLight, _targets->direct);
 			bgfx::setViewClear(kRenderPassLight, BGFX_CLEAR_COLOR, UINT32_C(0x00000000));
 			bgfx::setViewTransform(kRenderPassLight, NULL, NULL);
 			bgfx::touch(kRenderPassLight);
-
-			bindScene(*_frame, *_targets, *_light);
-			fullscreenTriangle(*_draws);
-			bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
-			bgfx::submit(kRenderPassLight, _light->emission);
 
 			for (const auto& light : _directional->lights)
 			{
@@ -137,10 +139,28 @@ namespace frost
 				bgfx::submit(kRenderPassLight, _light->program);
 			}
 		}
+		static void compose(ResT<RenderFrame> _frame, ResT<SceneTargets> _targets,
+			ResT<MeshDrawResource> _draws, ResT<LightResource> _light)
+		{
+			if (0 == _frame->width || 0 == _frame->height) { return; }
+			bgfx::setViewRect(kRenderPassComposition, 0, 0, _frame->width, _frame->height);
+			bgfx::setViewFrameBuffer(kRenderPassComposition, _targets->lighting);
+			bgfx::setViewClear(kRenderPassComposition, BGFX_CLEAR_COLOR, 0);
+			bindScene(*_frame, *_targets, *_light);
+			bgfx::setTexture(5, _light->directDiffuse, _targets->light[LightingBuffer::DirectDiffuse]);
+			bgfx::setTexture(6, _light->directSpecular, _targets->light[LightingBuffer::DirectSpecular]);
+			bgfx::setTexture(7, _light->skyDiffuse, _targets->light[LightingBuffer::SkyDiffuse]);
+			bgfx::setTexture(8, _light->indirectDiffuse, _targets->light[LightingBuffer::IndirectDiffuse]);
+			fullscreenTriangle(*_draws);
+			bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
+			bgfx::submit(kRenderPassComposition, _light->composition);
+		}
 		static void shutdown(ResMutT<LightResource> _light)
 		{
 			FROST_PROFILER_SCOPE("LightSystem::shutdown", 0xff66aadd);
-			bgfx::destroy(_light->emission);
+			bgfx::destroy(_light->composition);
+			bgfx::destroy(_light->directDiffuse); bgfx::destroy(_light->directSpecular);
+			bgfx::destroy(_light->skyDiffuse); bgfx::destroy(_light->indirectDiffuse);
 			bgfx::destroy(_light->program);
 			bgfx::destroy(_light->s_normal);
 			bgfx::destroy(_light->s_albedo);
@@ -250,7 +270,7 @@ namespace frost
 			FROST_PROFILER_SCOPE("LocalLightSystem::update", 0xff66aadd);
 			if (0 == _frame->width || 0 == _frame->height || 0 == _local->count) { return; }
 			bgfx::setViewRect(kRenderPassLocalLight, 0, 0, _frame->width, _frame->height);
-			bgfx::setViewFrameBuffer(kRenderPassLocalLight, _targets->lighting);
+			bgfx::setViewFrameBuffer(kRenderPassLocalLight, _targets->direct);
 			bgfx::setViewClear(kRenderPassLocalLight, BGFX_CLEAR_NONE);
 			bgfx::setViewTransform(kRenderPassLocalLight, NULL, NULL);
 			float viewProjection[16];

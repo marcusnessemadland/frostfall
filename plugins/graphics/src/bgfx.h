@@ -63,7 +63,7 @@ namespace frost
 				const uint16_t x = stats->textWidth > textWidth + padding
 					? stats->textWidth - textWidth - padding
 					: 0;
-				const uint16_t y = 1;
+				const uint16_t y = 2;
 
 				bgfx::dbgTextPrintf(x, y + 0, 0x0A,
 					"cpu(game):   %5.2f ms [ %5.2f ms ]",

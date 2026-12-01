@@ -110,7 +110,10 @@ internal sealed class Viewport : HwndHost
 					new[] { x.ToString(), y.ToString(), ((long)wParam & 8) != 0 ? "1" : "0" });
 			break;
 		case 0x0200:
-			if (pointerEditing && ((long)wParam & 1) != 0) { pointerPending = true; pointerX = x; pointerY = y; }
+			pointerPending = true; pointerX = x; pointerY = y;
+			break;
+		case 0x02A3:
+			if (!pointerEditing) { pointerPending = true; pointerX = pointerY = -1; }
 			break;
 		case 0x0204:
 			SetFocus(hwnd);

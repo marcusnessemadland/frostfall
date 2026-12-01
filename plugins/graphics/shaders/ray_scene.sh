@@ -39,22 +39,20 @@ bool rayBounds(vec3 _origin, vec3 _direction, vec3 _inverse, uint _node,
 	// reciprocal rounding cannot open cracks at shared faces or edges.
 	vec3 padding = max(abs(lo), abs(hi)) * 0.000001 + vec3_splat(0.00001);
 	lo -= padding; hi += padding;
-	for (int axis = 0; axis < 3; ++axis)
+	vec3 a = (lo - _origin) * _inverse, b = (hi - _origin) * _inverse;
+	vec3 entry = min(a, b), exit = max(a, b);
+	bvec3 parallel = equal(_direction, vec3_splat(0.0));
+	if (any(parallel))
 	{
-		if (_direction[axis] == 0.0)
-		{
-			if (_origin[axis] < lo[axis] || _origin[axis] > hi[axis]) { return false; }
-		}
-		else {
-			float a = (lo[axis] - _origin[axis]) * _inverse[axis],
-				  b = (hi[axis] - _origin[axis]) * _inverse[axis];
-			_near = max(_near, min(a, b));
-			_far = min(_far, max(a, b));
-			if (_near > _far) { return false; }
-		}
+		vec3 outside = max(vec3(lessThan(_origin, lo)), vec3(greaterThan(_origin, hi)));
+		if (dot(outside, vec3(parallel)) > 0.0) { return false; }
+		entry = mix(entry, vec3_splat(-3.402823466e38), parallel);
+		exit = mix(exit, vec3_splat(3.402823466e38), parallel);
 	}
+	_near = max(_near, max(entry.x, max(entry.y, entry.z)));
+	_far = min(_far, min(exit.x, min(exit.y, exit.z)));
 	_entry = _near;
-	return true;
+	return _near <= _far;
 }
 bool rayBounds(vec3 _origin, vec3 _direction, vec3 _inverse, uint _node, float _near, float _far)
 {
@@ -68,10 +66,11 @@ vec3 rayTransform(uint _matrix, vec3 _value, float _w)
 }
 int rayAlphaAddress(int _value, int _size, uint _sampler, uint _clamp, uint _mirror)
 {
-	if ((_sampler & _clamp) != 0u) { return clamp(_value, 0, _size - 1); }
-	int period = (_sampler & _mirror) != 0u ? _size * 2 : _size;
-	int value = (_value % period + period) % period;
-	return value < _size ? value : period - value - 1;
+	// UVs are normalized before filtering. Only the one-texel border needs addressing.
+	bool edge = (_sampler & (_clamp | _mirror)) != 0u;
+	if (_value < 0) { return edge ? 0 : _size - 1; }
+	if (_value >= _size) { return edge ? _size - 1 : 0; }
+	return _value;
 }
 float rayAlphaTexel(uint _material, ivec2 _pixel)
 {
@@ -146,6 +145,30 @@ struct RayHit
 	bool doubleSided;
 	float uvDensity;
 };
+RayHit raySurface(RayHit _hit, uint _instance, uvec4 _vertices, vec3 _direction)
+{
+	// Decode attributes once, after the closest accepted triangle is known.
+	uint a = _vertices.x, b = _vertices.y, c = _vertices.z, material = _vertices.w, instance = _instance;
+	vec3 ab = rayVector(b) - rayVector(a), ac = rayVector(c) - rayVector(a);
+	vec3 geometric = cross(ab, ac), direction = rayTransform(instance, _direction, 0.0);
+	_hit.frontFace = dot(geometric, direction) < 0.0;
+	_hit.doubleSided = (rayUint(material + 2u) & 2u) != 0u;
+	float u = _hit.distance.y, v = _hit.distance.z, w = 1.0 - u - v;
+	vec3 normal = rayVector(a + 4u) * w + rayVector(b + 4u) * u + rayVector(c + 4u) * v;
+	vec3 worldNormal = vec3(dot(rayVector(instance), normal), dot(rayVector(instance + 4u), normal),
+		dot(rayVector(instance + 8u), normal));
+	_hit.normal = dot(worldNormal, worldNormal) > 0.0 ? normalize(worldNormal) : vec3_splat(0.0);
+	_hit.geometricNormal = normalize(vec3(dot(rayVector(instance), geometric),
+		dot(rayVector(instance + 4u), geometric), dot(rayVector(instance + 8u), geometric)));
+	vec2 uvA = vec2(rayFloat(a + 3u), rayFloat(a + 7u));
+	vec2 uvB = vec2(rayFloat(b + 3u), rayFloat(b + 7u)), uvC = vec2(rayFloat(c + 3u), rayFloat(c + 7u));
+	_hit.uv = uvA * w + uvB * u + uvC * v;
+	_hit.material = rayUint(material + 7u);
+	float density = max(length(uvB - uvA) / max(length(ab), 1e-6), length(uvC - uvA) / max(length(ac), 1e-6));
+	_hit.uvDensity = density * max(length(rayVector(instance)),
+		max(length(rayVector(instance + 4u)), length(rayVector(instance + 8u))));
+	return _hit;
+}
 RayHit traceRay(vec3 _origin, vec3 _direction, float _near, float _far, uint _mask, uint _flags)
 {
 	RayHit hit;
@@ -166,6 +189,8 @@ RayHit traceRay(vec3 _origin, vec3 _direction, float _near, float _far, uint _ma
 		return hit;
 	}
 	bool stop = false;
+	uvec4 closest = uvec4_splat(0u); // Vertex addresses and material binding.
+	uint closestInstance = 0u;
 	vec3 inverseDirection = rayInverse(_direction);
 	for (uint tree = 0u; tree < 2u && !stop; ++tree)
 	{
@@ -173,37 +198,27 @@ RayHit traceRay(vec3 _origin, vec3 _direction, float _near, float _far, uint _ma
 		if (nodes == 0xffffffffu) { continue; }
 		if (!rayBounds(_origin, _direction, inverseDirection, nodes, _near, hit.distance.x))
 		{ continue; }
-		uint stack[64];
-		int count = 1;
-		stack[0] = 0u;
-		while (count > 0 && !stop)
+		uint index = 0u;
+		while (!stop)
 		{
-			uint node = nodes + stack[--count] * 8u;
+			uint node = nodes + index * 8u;
 			uint first = rayUint(node + 6u), size = rayUint(node + 7u);
+			if (first == 0xffffffffu) { break; }
+			bool visible = rayBounds(_origin, _direction, inverseDirection, node, _near, hit.distance.x);
 			if (size == 0u)
 			{
-				float a, b;
-				bool left = rayBounds(_origin, _direction, inverseDirection, nodes + first * 8u,
-					_near, hit.distance.x, a);
-				bool right = rayBounds(_origin, _direction, inverseDirection,
-					nodes + (first + 1u) * 8u, _near, hit.distance.x, b);
-				if (left && right)
-				{
-					stack[count++] = a < b ? first + 1u : first;
-					stack[count++] = a < b ? first : first + 1u;
-				}
-				else if (left) { stack[count++] = first; }
-				else if (right) { stack[count++] = first + 1u; }
+				index = visible ? index + 1u : first;
 				continue;
 			}
-			if (!rayBounds(_origin, _direction, inverseDirection, node, _near, hit.distance.x))
-			{ continue; }
+			++index;
+			if (!visible) { continue; }
 			for (uint item = first; item < first + size && !stop; ++item)
 			{
 				uint entity = rayUint(primitives + item), instance = rayUint(rayUint(4u) + entity);
 				if ((rayUint(instance + 20u) & _mask) == 0u) { continue; }
 				uint geometry = rayUint(instance + 18u), materials = rayUint(instance + 19u);
 				uint meshNodes = rayUint(geometry), meshPrimitives = rayUint(geometry + 1u);
+				if (meshNodes == 0xffffffffu) { continue; }
 				uint triangles = rayUint(geometry + 2u), vertices = rayUint(geometry + 3u),
 					 sections = rayUint(geometry + 4u);
 				vec3 origin = rayTransform(instance, _origin, 1.0),
@@ -211,31 +226,20 @@ RayHit traceRay(vec3 _origin, vec3 _direction, float _near, float _far, uint _ma
 				vec3 inverse = rayInverse(direction);
 				if (!rayBounds(origin, direction, inverse, meshNodes, _near, hit.distance.x))
 				{ continue; }
-				uint meshStack[64];
-				int meshCount = 1;
-				meshStack[0] = 0u;
-				while (meshCount > 0 && !stop)
+				uint meshIndex = 0u;
+				while (!stop)
 				{
-					uint meshNode = meshNodes + meshStack[--meshCount] * 8u;
+					uint meshNode = meshNodes + meshIndex * 8u;
 					uint meshFirst = rayUint(meshNode + 6u), meshSize = rayUint(meshNode + 7u);
+					if (meshFirst == 0xffffffffu) { break; }
+					bool meshVisible = rayBounds(origin, direction, inverse, meshNode, _near, hit.distance.x);
 					if (meshSize == 0u)
 					{
-						float a, b;
-						bool left = rayBounds(origin, direction, inverse,
-							meshNodes + meshFirst * 8u, _near, hit.distance.x, a);
-						bool right = rayBounds(origin, direction, inverse,
-							meshNodes + (meshFirst + 1u) * 8u, _near, hit.distance.x, b);
-						if (left && right)
-						{
-							meshStack[meshCount++] = a < b ? meshFirst + 1u : meshFirst;
-							meshStack[meshCount++] = a < b ? meshFirst : meshFirst + 1u;
-						}
-						else if (left) { meshStack[meshCount++] = meshFirst; }
-						else if (right) { meshStack[meshCount++] = meshFirst + 1u; }
+						meshIndex = meshVisible ? meshIndex + 1u : meshFirst;
 						continue;
 					}
-					if (!rayBounds(origin, direction, inverse, meshNode, _near, hit.distance.x))
-					{ continue; }
+					++meshIndex;
+					if (!meshVisible) { continue; }
 					for (uint primitive = meshFirst; primitive < meshFirst + meshSize && !stop; ++primitive)
 					{
 						uint id = rayUint(meshPrimitives + primitive), tri = triangles + id * 4u;
@@ -251,44 +255,31 @@ RayHit traceRay(vec3 _origin, vec3 _direction, float _near, float _far, uint _ma
 						{
 							continue;
 						}
-						float u = distance.y, v = distance.z, w = 1.0 - u - v;
-						vec2 uv = vec2(rayFloat(a + 3u), rayFloat(a + 7u)) * w +
-							vec2(rayFloat(b + 3u), rayFloat(b + 7u)) * u +
-							vec2(rayFloat(c + 3u), rayFloat(c + 7u)) * v;
-						if (!rayAccept(material, uv)) { continue; }
-						vec3 normal =
-							rayVector(a + 4u) * w + rayVector(b + 4u) * u + rayVector(c + 4u) * v;
-						vec3 worldNormal = vec3(dot(rayVector(instance), normal),
-							dot(rayVector(instance + 4u), normal),
-							dot(rayVector(instance + 8u), normal));
+						if ((rayUint(material + 2u) & 1u) != 0u)
+						{
+							vec2 uv = vec2(rayFloat(a + 3u), rayFloat(a + 7u)) * (1.0 - distance.y - distance.z)
+								+ vec2(rayFloat(b + 3u), rayFloat(b + 7u)) * distance.y
+								+ vec2(rayFloat(c + 3u), rayFloat(c + 7u)) * distance.z;
+							if (!rayAccept(material, uv)) { continue; }
+						}
 						hit.ids = uvec4(entity, rayUint(instance + 17u), id, section);
 						hit.distance = distance;
-						hit.material = rayUint(material + 7u);
-						hit.uv = uv;
+						closest = uvec4(a, b, c, material);
+						closestInstance = instance;
 						stop = (_flags & 1u) != 0u;
-						if (stop) { continue; }
-						vec3 ab = rayVector(b) - rayVector(a), ac = rayVector(c) - rayVector(a);
-						vec3 geometric = cross(ab, ac);
-						hit.frontFace = dot(geometric, direction) < 0.0;
-						hit.doubleSided = (rayUint(material + 2u) & 2u) != 0u;
-						hit.geometricNormal = normalize(vec3(dot(rayVector(instance), geometric),
-							dot(rayVector(instance + 4u), geometric),
-							dot(rayVector(instance + 8u), geometric)));
-						vec2 uvA = vec2(rayFloat(a + 3u), rayFloat(a + 7u));
-						float density = max(length(vec2(rayFloat(b + 3u), rayFloat(b + 7u)) - uvA)
-							/ max(length(ab), 1e-6),
-							length(vec2(rayFloat(c + 3u), rayFloat(c + 7u)) - uvA)
-							/ max(length(ac), 1e-6));
-						hit.uvDensity = density * max(length(rayVector(instance)),
-							max(length(rayVector(instance + 4u)), length(rayVector(instance + 8u))));
-						hit.normal = dot(worldNormal, worldNormal) > 0.0 ? normalize(worldNormal)
-																		 : vec3_splat(0.0);
 					}
 				}
 			}
 		}
 	}
-	return hit;
+	if (hit.ids.x == 0xffffffffu || (stop && (_flags & 4u) != 0u)) { return hit; }
+	if ((_flags & 4u) != 0u)
+	{
+		vec3 ab = rayVector(closest.y) - rayVector(closest.x), ac = rayVector(closest.z) - rayVector(closest.x);
+		hit.frontFace = dot(cross(ab, ac), rayTransform(closestInstance, _direction, 0.0)) < 0.0;
+		return hit;
+	}
+	return raySurface(hit, closestInstance, closest, _direction);
 }
 
 uint rayMaterial(uint _handle)

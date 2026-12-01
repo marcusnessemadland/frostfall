@@ -31,6 +31,7 @@ internal sealed record AssetRow(string Name, string Type, string Path, bool Dire
 	public Brush IconBrush => Directory ? Brushes.DarkGoldenrod : Extension == ".asset" ? Brushes.SlateGray : Extension == ".bin" ? Brushes.DarkSlateBlue : Brushes.SteelBlue;
 }
 internal sealed record TreeTag(string Id, string Component = "");
+internal sealed record FolderTag(string Id);
 internal sealed record EntityChoice(string Id, string Name, string Value);
 internal sealed record PropertyEditor(string Component, string Field, FrameworkElement Control,
 									  TextBlock Saved, TextBlock Live);
@@ -101,7 +102,13 @@ public partial class EditorWindow : Window
 		ViewportContainer.Child = viewport;
 		SceneTree.SelectedItemChanged += (_, _) =>
 		{
-			if (refreshing || SceneTree.SelectedItem is not TreeViewItem { Tag : TreeTag tag })
+			if (refreshing) return;
+			if (SceneTree.SelectedItem is TreeViewItem { Tag: FolderTag folder })
+			{
+				inspectedAsset = ""; componentFilter = ""; propertiesKey = "";
+				Execute("folderSelect", folder.Id); return;
+			}
+			if (SceneTree.SelectedItem is not TreeViewItem { Tag : TreeTag tag })
 				return;
 			if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0)
 				return;
@@ -244,6 +251,15 @@ public partial class EditorWindow : Window
 			PlayButton.IsEnabled = !state.GetProperty("playing").GetBoolean();
 			StopButton.IsEnabled = !PlayButton.IsEnabled;
 			ModeBox.SelectedIndex = state.GetProperty("gameMode").GetBoolean() ? 1 : 0;
+			int debugView = state.GetProperty("debugView").GetInt32();
+			DebugViewBox.SelectedValue = (debugView is >= 12 and <= 14 ? debugView : 0).ToString(CultureInfo.InvariantCulture);
+			BudgetControls.Visibility = debugView is >= 12 and <= 14 ? Visibility.Visible : Visibility.Collapsed;
+			if (!BudgetLimit.IsKeyboardFocusWithin)
+				BudgetLimit.Text = state.GetProperty(debugView == 12 ? "lightBudget" : debugView == 13 ? "shadowBudget" : "vertexBudget").GetInt32().ToString(CultureInfo.InvariantCulture);
+			BudgetUnits.Text = debugView == 12 ? "lights / pixel (tile maximum)" : debugView == 13 ? "shadow comparisons / pixel" : "vertices / 32px neighborhood";
+			BudgetControls.ToolTip = debugView == 13 ? "Upper bound including filtering, cascade blending, and static + dynamic samples. Does not measure shadow-map rendering time."
+				: debugView == 14 ? "Smooth density of submitted vertices, including seams, instances, and occluded geometry. White dots mark visible vertices."
+				: "Maximum influencing light count over visible surfaces in each tile. Includes directional lights and local light volumes.";
 			GamepadStatus.Text = "Gamepad: " +
 				(state.GetProperty("gamepadConnected").GetBoolean() ? "connected" : "not connected") +
 				(!state.GetProperty("playing").GetBoolean() ? " · Paused (press Play)"
@@ -255,6 +271,8 @@ public partial class EditorWindow : Window
 				BuildTree();
 				hierarchyKey = nextHierarchy;
 			}
+			if (SceneTree.SelectedItem is TreeViewItem { Tag: FolderTag folder } folderItem &&
+				folder.Id != state.GetProperty("selectedFolder").GetString()) folderItem.IsSelected = false;
 			PaintSelection(SceneTree.Items);
 			var types = state.GetProperty("types")
 							.EnumerateArray()
@@ -282,6 +300,28 @@ public partial class EditorWindow : Window
 		}
 	}
 
+	private void DebugViewChanged(object sender, SelectionChangedEventArgs e)
+	{
+		if (ready && !refreshing && DebugViewBox.SelectedValue is string value) Execute("debugView", value);
+	}
+	private void BudgetKeyDown(object sender, KeyEventArgs e)
+	{
+		if (e.Key == Key.Enter) { BudgetChanged(sender, e); e.Handled = true; }
+	}
+	private void BudgetChanged(object sender, RoutedEventArgs e)
+	{
+		if (!ready || refreshing) return;
+		if (!int.TryParse(BudgetLimit.Text, out int limit) || limit is < 1 or > 1000000)
+		{
+			Status.Text = "Budget limits must be between 1 and 1000000.";
+			return;
+		}
+		int view = state.GetProperty("debugView").GetInt32();
+		Execute("budgets", view == 12 ? limit : state.GetProperty("lightBudget").GetInt32(),
+			view == 13 ? limit : state.GetProperty("shadowBudget").GetInt32(),
+			view == 14 ? limit : state.GetProperty("vertexBudget").GetInt32());
+	}
+
 	private void BuildTree()
 	{
 		var expanded = new HashSet<string>();
@@ -289,64 +329,106 @@ public partial class EditorWindow : Window
 		{
 			foreach (TreeViewItem item in items)
 			{
-				if (item.IsExpanded && item.Tag is TreeTag tag)
-					expanded.Add(tag.Id);
+				if (item.IsExpanded) expanded.Add(item.Tag is FolderTag f ? "folder:" + f.Id : item.Tag is TreeTag e ? e.Id : "");
 				Remember(item.Items);
 			}
 		}
 		Remember(SceneTree.Items);
-		SceneTree.Items.Clear();
-		entityTreeItems.Clear(); selectionPaintKey = ""; paintedSelection.Clear();
+		SceneTree.Items.Clear(); entityTreeItems.Clear(); selectionPaintKey = ""; paintedSelection.Clear();
 		var nodes = state.GetProperty("nodes").EnumerateArray().Select(n => n.Clone()).ToArray();
-		string filter = sceneFilter;
-		var matches = nodes
-						  .Where(n => filter.Length == 0 ||
-									  MatchesSceneFilter(n.GetProperty("name").GetString()!, filter) ||
-									  n.GetProperty("components")
-										  .EnumerateArray()
-										  .Any(c => MatchesSceneFilter(c.GetString()!, filter)))
-						  .Select(n => n.GetProperty("id").GetString()!)
-						  .ToHashSet();
+		var folderData = state.GetProperty("folders").EnumerateArray().Select(n => n.Clone()).ToArray();
+		var folderMap = folderData.ToDictionary(n => n.GetProperty("id").GetString()!);
+		bool FolderMatches(string id)
+		{
+			while (folderMap.TryGetValue(id, out var folder))
+			{
+				if (MatchesSceneFilter(folder.GetProperty("name").GetString()!, sceneFilter)) return true;
+				id = folder.GetProperty("parent").GetString()!;
+			}
+			return false;
+		}
+		var matches = nodes.Where(n => sceneFilter.Length == 0 || MatchesSceneFilter(n.GetProperty("name").GetString()!, sceneFilter)
+			|| FolderMatches(n.GetProperty("folder").GetString()!) || n.GetProperty("components").EnumerateArray().Any(c => MatchesSceneFilter(c.GetString()!, sceneFilter)))
+			.Select(n => n.GetProperty("id").GetString()!).ToHashSet();
 		var map = nodes.ToDictionary(n => n.GetProperty("id").GetString()!);
 		foreach (string id in matches.ToArray())
 		{
 			string parent = map[id].GetProperty("parent").GetString()!;
-			while (map.TryGetValue(parent, out var node) && matches.Add(parent))
-				parent = node.GetProperty("parent").GetString()!;
+			while (map.TryGetValue(parent, out var node) && matches.Add(parent)) parent = node.GetProperty("parent").GetString()!;
 		}
-		var items = new Dictionary<string, TreeViewItem>();
+		var wanted = new HashSet<string>();
+		void IncludeFolder(string id)
+		{
+			while (folderMap.TryGetValue(id, out var folder) && wanted.Add(id)) id = folder.GetProperty("parent").GetString()!;
+		}
+		foreach (var folder in folderData)
+			if (sceneFilter.Length == 0 || FolderMatches(folder.GetProperty("id").GetString()!)) IncludeFolder(folder.GetProperty("id").GetString()!);
+		foreach (string id in matches) IncludeFolder(map[id].GetProperty("folder").GetString()!);
+		string selectedFolder = state.GetProperty("selectedFolder").GetString()!;
+		if (folderMap.TryGetValue(selectedFolder, out var selectedFolderData))
+		{
+			string parent = selectedFolderData.GetProperty("parent").GetString()!;
+			while (folderMap.TryGetValue(parent, out var ancestor))
+			{
+				expanded.Add("folder:" + parent); parent = ancestor.GetProperty("parent").GetString()!;
+			}
+		}
+		var folderItems = new Dictionary<string, TreeViewItem>();
+		foreach (var folder in folderData.OrderBy(f => f.GetProperty("name").GetString(), StringComparer.OrdinalIgnoreCase))
+		{
+			string id = folder.GetProperty("id").GetString()!, name = folder.GetProperty("name").GetString()!;
+			if (!wanted.Contains(id)) continue;
+			var item = new TreeViewItem { Header = SymbolLabel("\uE8B7", name, Brushes.DarkGoldenrod), Tag = new FolderTag(id),
+				IsExpanded = expanded.Contains("folder:" + id) || sceneFilter.Length != 0, IsSelected = id == selectedFolder,
+				ToolTip = "Organize entities without changing their transforms or parenting." };
+			System.Windows.Automation.AutomationProperties.SetName(item, name + " folder");
+			var menu = new ContextMenu();
+			var create = new MenuItem { Header = "New subfolder…" }; create.Click += (_, _) => CreateSceneFolder(id);
+			var rename = new MenuItem { Header = "Rename…" }; rename.Click += (_, _) => RenameSceneFolder(id);
+			var remove = new MenuItem { Header = "Delete folder (keep contents)" }; remove.Click += (_, _) => Execute("folderDelete", id);
+			menu.Items.Add(create); menu.Items.Add(rename); menu.Items.Add(remove); item.ContextMenu = menu;
+			folderItems[id] = item;
+		}
+		foreach (var folder in folderData.OrderBy(f => f.GetProperty("name").GetString(), StringComparer.OrdinalIgnoreCase))
+		{
+			if (!folderItems.TryGetValue(folder.GetProperty("id").GetString()!, out var item)) continue;
+			if (folderItems.TryGetValue(folder.GetProperty("parent").GetString()!, out var parent)) parent.Items.Add(item); else SceneTree.Items.Add(item);
+		}
 		foreach (var node in nodes)
 		{
 			string id = node.GetProperty("id").GetString()!;
-			if (!matches.Contains(id))
-				continue;
-			string entityName = node.GetProperty("name").GetString()!;
-			var item = new TreeViewItem {
-				Header = EntityHeader(id, entityName, node.GetProperty("visible").GetBoolean()),
-				Tag = new TreeTag(id), IsExpanded = expanded.Contains(id) || filter.Length != 0,
-				Foreground = Brushes.Black,
-				ToolTip = entityName
-			};
-			System.Windows.Automation.AutomationProperties.SetName(item, entityName);
+			if (!matches.Contains(id)) continue;
+			string name = node.GetProperty("name").GetString()!;
+			var item = new TreeViewItem { Header = EntityHeader(id, name, node.GetProperty("visible").GetBoolean()), Tag = new TreeTag(id),
+				IsExpanded = expanded.Contains(id) || sceneFilter.Length != 0, Foreground = Brushes.Black, ToolTip = name };
+			System.Windows.Automation.AutomationProperties.SetName(item, name);
 			foreach (var component in node.GetProperty("components").EnumerateArray())
-				item.Items.Add(new TreeViewItem {
-					Header = SymbolLabel("\uE8FD", component.GetString()!, Brushes.SlateGray),
-					Tag = new TreeTag(id, component.GetString()!), Foreground = Brushes.SlateGray
-				});
+				item.Items.Add(new TreeViewItem { Header = SymbolLabel("\uE8FD", component.GetString()!, Brushes.SlateGray), Tag = new TreeTag(id, component.GetString()!), Foreground = Brushes.SlateGray });
 			entityTreeItems[id] = item;
-			items.Add(id, item);
 		}
 		foreach (var node in nodes)
 		{
-			string id = node.GetProperty("id").GetString()!;
-			if (!items.TryGetValue(id, out var item))
-				continue;
-			string parent = node.GetProperty("parent").GetString()!;
-			if (items.TryGetValue(parent, out var parentItem))
-				parentItem.Items.Add(item);
+			string id = node.GetProperty("id").GetString()!, parent = node.GetProperty("parent").GetString()!, folder = node.GetProperty("folder").GetString()!;
+			if (!entityTreeItems.TryGetValue(id, out var item)) continue;
+			if (entityTreeItems.TryGetValue(parent, out var parentItem) && map[parent].GetProperty("folder").GetString() == folder) parentItem.Items.Add(item);
 			else
-				SceneTree.Items.Add(item);
+			{
+				if (map.TryGetValue(parent, out var parentNode)) item.ToolTip = node.GetProperty("name").GetString() + "\nTransform parent: " + parentNode.GetProperty("name").GetString();
+				if (folderItems.TryGetValue(folder, out var container)) container.Items.Add(item); else SceneTree.Items.Add(item);
+			}
 		}
+	}
+	private void CreateSceneFolder(object sender, RoutedEventArgs e) => CreateSceneFolder(state.GetProperty("selectedFolder").GetString()!);
+	private void CreateSceneFolder(string parent)
+	{
+		string? name = Prompt("New outliner folder", "Name", "Folder");
+		if (name != null) Execute("folderCreate", parent, name);
+	}
+	private void RenameSceneFolder(string id)
+	{
+		string current = state.GetProperty("folders").EnumerateArray().First(f => f.GetProperty("id").GetString() == id).GetProperty("name").GetString()!;
+		string? name = Prompt("Rename outliner folder", "Name", current);
+		if (name != null) Execute("folderRename", id, name);
 	}
 	private static StackPanel SymbolLabel(string symbol, string name, Brush brush)
 	{
@@ -438,16 +520,26 @@ public partial class EditorWindow : Window
 		if (e.LeftButton != MouseButtonState.Pressed ||
 			(e.GetPosition(SceneTree) - dragStart).Length < 5)
 			return;
-		if (TreeItem(e.OriginalSource)?.Tag is TreeTag tag)
+		if (TreeItem(e.OriginalSource)?.Tag is FolderTag folder)
+			DragDrop.DoDragDrop(SceneTree, new DataObject("Frost.SceneFolder", folder.Id), DragDropEffects.Move);
+		else if (TreeItem(e.OriginalSource)?.Tag is TreeTag tag)
 			DragDrop.DoDragDrop(SceneTree, new DataObject("Frost.Entity", tag.Id),
 								DragDropEffects.Move);
 	}
 	private void TreeDrop(object sender, DragEventArgs e)
 	{
-		if (e.Data.GetData("Frost.Entity") is not string id)
-			return;
-		string parent = (TreeItem(e.OriginalSource)?.Tag as TreeTag)?.Id ?? "0";
-		Execute("reparent", id, parent);
+		var target = TreeItem(e.OriginalSource)?.Tag;
+		if (e.Data.GetData("Frost.SceneFolder") is string folder)
+		{
+			if (target is TreeTag) { Status.Text = "Drop folders onto another folder or empty space."; return; }
+			Execute("folderMove", folder, (target as FolderTag)?.Id ?? "");
+		}
+		else if (e.Data.GetData("Frost.Entity") is string id)
+		{
+			if (target is TreeTag entity) Execute("reparent", id, entity.Id);
+			else Execute("moveToFolder", id, (target as FolderTag)?.Id ?? "");
+		}
+		else return;
 		e.Handled = true;
 	}
 	private void SceneSearchChanged(object sender, TextChangedEventArgs e)
@@ -1115,7 +1207,11 @@ public partial class EditorWindow : Window
 		inspectedAsset = "";
 		Execute("create");
 	}
-	private void DeleteEntity(object sender, RoutedEventArgs e) => Execute("delete");
+	private void DeleteEntity(object sender, RoutedEventArgs e)
+	{
+		string folder = state.GetProperty("selectedFolder").GetString()!;
+		if (folder.Length != 0) Execute("folderDelete", folder); else Execute("delete");
+	}
 	private void SelectAll(object sender, RoutedEventArgs e)
 	{
 		inspectedAsset = "";
@@ -1125,6 +1221,8 @@ public partial class EditorWindow : Window
 	private void FocusSelection(object sender, RoutedEventArgs e) => Execute("focus");
 	private void RenameEntity(object sender, RoutedEventArgs e)
 	{
+		string folder = state.GetProperty("selectedFolder").GetString()!;
+		if (folder.Length != 0) { RenameSceneFolder(folder); return; }
 		if (state.GetProperty("selected").GetArrayLength() != 1)
 			return;
 		string? name = Prompt("Rename entity", "Name",

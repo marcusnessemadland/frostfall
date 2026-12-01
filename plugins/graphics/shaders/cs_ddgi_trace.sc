@@ -15,7 +15,7 @@ float giVisibility(vec3 _position, vec3 _normal, vec3 _direction, float _distanc
 {
 	if (dot(_normal, _direction) <= 0.0) { return 0.0; }
 	RayHit shadow = traceRay(_position + _normal * 0.005, _direction,
-		0.001, max(0.001, _distance - 0.01), 2u, 1u);
+		0.001, max(0.001, _distance - 0.01), 2u, 5u);
 	return shadow.ids.x == 0xffffffffu ? 1.0 : 0.0;
 }
 vec3 giDirect(vec3 _position, vec3 _normal)
@@ -85,7 +85,8 @@ void main()
 	int groups = GI_RAYS / 64;
 	int ray = int(gl_LocalInvocationID.x) + int(gl_WorkGroupID.x) % groups * 64;
 	ivec2 slot = ivec2(int(gl_WorkGroupID.x) / groups, int(gl_WorkGroupID.y));
-	int index = slot.y * int(giAtlasSize().x) + slot.x;
+	int index = giIndex(slot);
+	if (index >= int(u_giGrid.w)) { return; }
 	ivec2 pixel = giRayPixel(ray, index);
 	vec4 probe = texture2DLod(s_giCurrentData, (vec2(slot) + 0.5) / giAtlasSize(), 0.0);
 	if (probe.w < 0.5)
@@ -101,12 +102,13 @@ void main()
 	if (hit.ids.x == 0xffffffffu)
 	{
 		radiance = textureCubeLod(s_giEnvironment, direction, 0.0).rgb * u_giSky.rgb;
+		distance = 3.402823466e38; // Distinguish escaped sky rays from finite geometry hits.
 	}
-	else if (hit.frontFace || hit.doubleSided)
+	else if (hit.frontFace)
 	{
 		vec3 position = probe.xyz + direction * distance;
-		vec3 normal = hit.frontFace ? hit.normal : -hit.normal;
-		vec3 geometric = hit.frontFace ? hit.geometricNormal : -hit.geometricNormal;
+		vec3 normal = hit.normal;
+		vec3 geometric = hit.geometricNormal;
 		if (dot(normal, geometric) < 0.0) { normal = -normal; }
 		uint material = rayMaterial(hit.material);
 		float footprint = distance * sqrt(4.0 * GI_PI / float(GI_RAYS)) * hit.uvDensity;
@@ -115,7 +117,7 @@ void main()
 			* rayMaterialTexture(material, 2u, hit.uv, footprint).b;
 		vec3 emission = rayVector(material + 4u)
 			* rayMaterialTexture(material, 4u, hit.uv, footprint).rgb;
-		vec3 irradiance = giDirect(position, geometric) + giSample(position, normal, -direction, true);
+		vec3 irradiance = giDirect(position, geometric) + (GI_HISTORY ? giSample(position, normal, -direction) : vec3_splat(0.0));
 		radiance = emission + albedo * (0.96 * (1.0 - metallic) / GI_PI) * irradiance;
 	}
 	// Classification uses geometric facing for every material, including double-sided walls.

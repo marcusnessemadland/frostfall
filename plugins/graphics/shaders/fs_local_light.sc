@@ -139,7 +139,7 @@ void main()
 	vec3 view = surfaceView(position);
 	vec3 baseColor = texture2D(s_albedo, v_texcoord0).rgb;
 	vec3 parameters = texture2D(s_material, v_texcoord0).rgb;
-	vec3 color = vec3_splat(0.0);
+	vec3 diffuse = vec3_splat(0.0), specular = vec3_splat(0.0);
 	float radius2 = u_localLight[5].y * u_localLight[5].y;
 	if (u_localLight[1].w > 1.5)
 	{
@@ -154,15 +154,21 @@ void main()
 				vec3 sampleDirection = sampleDelta * inversesqrt(sampleDistance2);
 				float facing = dot(-sampleDirection, u_localLight[2].xyz);
 				if (u_localLight[5].z > 0.5) { facing = abs(facing); }
-				color += evaluatePbr(normal, view, sampleDirection, baseColor, parameters.r, parameters.g)
-					* max(0.0, facing) / max(sampleDistance2, radius2);
+				vec3 d, s;
+				evaluatePbr(normal, view, sampleDirection, baseColor, parameters.r, parameters.g, d, s);
+				float weight = max(0.0, facing) / max(sampleDistance2, radius2);
+				diffuse += d * weight; specular += s * weight;
 			}
 		}
-		color *= u_localLight[3].w * u_localLight[4].w * 0.25;
+		float area = u_localLight[3].w * u_localLight[4].w * 0.25;
+		diffuse *= area; specular *= area;
 	}
 	else
 	{
-		color = evaluatePbr(normal, view, direction, baseColor, parameters.r, parameters.g) / max(distance2, radius2);
+		evaluatePbr(normal, view, direction, baseColor, parameters.r, parameters.g, diffuse, specular);
+		diffuse /= max(distance2, radius2); specular /= max(distance2, radius2);
 	}
-	gl_FragColor = vec4(color * u_localLight[1].rgb * attenuation * localVisibility(position, normal), 0.0);
+	vec3 illumination = u_localLight[1].rgb * attenuation * localVisibility(position, normal);
+	gl_FragData[0] = vec4(diffuse * illumination, 0.0);
+	gl_FragData[1] = vec4(specular * illumination, 0.0);
 }

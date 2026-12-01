@@ -18,6 +18,8 @@
 #include "pass_atmosphere.h"
 #include "pass_skylight.h"
 #include "pass_ddgi.h"
+#include "pass_bloom.h"
+#include "pass_debug.h"
 #include "pass_tonemapping.h"
 
 namespace frost
@@ -47,9 +49,12 @@ namespace frost
 		_app.insertResource<SkyAtmosphereResource>();
 		_app.insertResource<SkyLightResource>();
 		_app.insertResource<DiffuseGiResource>();
+		_app.insertResource<BloomSettings>();
+		_app.insertResource<BloomResource>();
 		_app.insertResource<ToneMapResource>();
 		_app.insertResource<GraphicsSettings>();
-		_app.insertResource<AmbientOcclusionResource>();
+		_app.insertResource<GraphicsDebugSettings>();
+		_app.insertResource<GraphicsDebugResource>();
 		_app.insertResource<GraphicsStatsResource>();
 
 		// Systems
@@ -69,7 +74,9 @@ namespace frost
 		_app.addSystems(EcsStage::Startup, SkyLightSystem::startup);
 		_app.addSystems(EcsStage::Startup, DiffuseGiSystem::startup);
 		_app.addSystems(EcsStage::Startup, LightSystem::startup);
+		_app.addSystems(EcsStage::Startup, BloomSystem::startup);
 		_app.addSystems(EcsStage::Startup, ToneMapSystem::startup);
+		_app.addSystems(EcsStage::Startup, GraphicsDebugSystem::startup);
 
 		_app.addSystems(EcsStage::PostUpdate, BgfxSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, TransformSystem::update);
@@ -87,11 +94,15 @@ namespace frost
 		_app.addSystems(EcsStage::PostUpdate, SkyAtmosphereSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, SkyLightSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, DiffuseGiSystem::update);
-		_app.addSystems(EcsStage::PostUpdate, RaySceneSystem::draw);
+		_app.addSystems(EcsStage::PostUpdate, LightSystem::compose);
+		_app.addSystems(EcsStage::PostUpdate, BloomSystem::update);
+		_app.addSystems(EcsStage::PostUpdate, GraphicsDebugSystem::update);
 		_app.addSystems(EcsStage::PostUpdate, ToneMapSystem::update);
 		_app.addSystems(EcsStage::Last, BgfxSystem::endFrame);
 
+		_app.addSystems(EcsStage::Shutdown, GraphicsDebugSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, ToneMapSystem::shutdown);
+		_app.addSystems(EcsStage::Shutdown, BloomSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, DiffuseGiSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, LightSystem::shutdown);
 		_app.addSystems(EcsStage::Shutdown, SkyLightSystem::shutdown);

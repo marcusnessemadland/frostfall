@@ -3,7 +3,7 @@
  * License: See LICENSE in the project root.
  */
 
-vec3 evaluatePbr(vec3 _normal, vec3 _view, vec3 _light, vec3 _baseColor, float _metallic, float _roughness)
+void evaluatePbr(vec3 _normal, vec3 _view, vec3 _light, vec3 _baseColor, float _metallic, float _roughness, out vec3 _diffuse, out vec3 _specular)
 {
 	float NoL = saturate(dot(_normal, _light));
 	float NoV = max(dot(_normal, _view), 0.0001);
@@ -22,5 +22,6 @@ vec3 evaluatePbr(vec3 _normal, vec3 _view, vec3 _light, vec3 _baseColor, float _
 	vec3 f0 = mix(vec3_splat(0.04), _baseColor, _metallic);
 	vec3 fresnel = f0 + (vec3_splat(1.0) - f0) * pow(1.0 - VoH, 5.0);
 	vec3 diffuse = (vec3_splat(1.0) - fresnel) * (1.0 - _metallic) * _baseColor / 3.14159265359;
-	return (diffuse + distribution * visibility * fresnel) * NoL;
+	_diffuse = diffuse * NoL;
+	_specular = distribution * visibility * fresnel * NoL;
 }

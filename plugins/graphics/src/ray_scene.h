@@ -164,18 +164,11 @@ namespace frost
 	struct RaySceneResource
 	{
 		std::vector<uint32_t> words, uploaded, instances;
-		bgfx::DynamicIndexBufferHandle buffer = BGFX_INVALID_HANDLE;
-		bgfx::ProgramHandle query = BGFX_INVALID_HANDLE, debug = BGFX_INVALID_HANDLE;
-		bgfx::ProgramHandle boundsProgram = BGFX_INVALID_HANDLE;
-		bgfx::VertexBufferHandle boundsVertices = BGFX_INVALID_HANDLE;
-		bgfx::IndexBufferHandle boundsIndices = BGFX_INVALID_HANDLE;
-		bgfx::UniformHandle boundsParameters = BGFX_INVALID_HANDLE;
-		std::vector<float> bounds;
-		bgfx::UniformHandle parameters = BGFX_INVALID_HANDLE,
-							inverseViewProjection = BGFX_INVALID_HANDLE;
-		bgfx::TextureHandle output = BGFX_INVALID_HANDLE;
+		bgfx::IndexBufferHandle buffer = BGFX_INVALID_HANDLE;
+		bgfx::DynamicIndexBufferHandle uploadBuffer = BGFX_INVALID_HANDLE;
+		bgfx::ProgramHandle query = BGFX_INVALID_HANDLE;
+		bgfx::UniformHandle parameters = BGFX_INVALID_HANDLE;
 		uint32_t prefix = 0, meshRevision = UINT32_MAX, sceneRevision = UINT32_MAX, capacity = 0;
-		uint16_t width = 0, height = 0;
 		bool ready = false;
 	};
 	static uint32_t appendRayData(std::vector<uint32_t>& _words, const void* _data, size_t _size)
@@ -183,6 +176,29 @@ namespace frost
 		const uint32_t offset = uint32_t(_words.size());
 		_words.resize(offset + (_size + 3) / 4, 0);
 		if (0 != _size) { memCopy(_words.data() + offset, _data, _size); }
+		return offset;
+	}
+	static void appendRayNode(std::vector<uint32_t>& _words, const Bvh& _tree,
+		uint32_t _node, uint32_t _base)
+	{
+		const BvhNode& node = _tree.nodes[_node];
+		const uint32_t offset = appendRayData(_words, &node, sizeof(node));
+		if (0 == node.count)
+		{
+			appendRayNode(_words, _tree, node.first, _base);
+			appendRayNode(_words, _tree, node.first + 1, _base);
+			_words[offset + 6] = (uint32_t(_words.size()) - _base) / 8;
+		}
+	}
+	static uint32_t appendRayBvh(std::vector<uint32_t>& _words, const Bvh& _tree)
+	{
+		if (_tree.nodes.empty()) { return UINT32_MAX; }
+		const uint32_t offset = uint32_t(_words.size());
+		// GPU nodes are depth first. Internal first skips the subtree on a miss;
+		// leaves retain their primitive range. A terminal node ends traversal.
+		appendRayNode(_words, _tree, 0, offset);
+		const BvhNode terminal = { {}, UINT32_MAX, 0 };
+		appendRayData(_words, &terminal, sizeof(terminal));
 		return offset;
 	}
 	static void packRayAssets(RaySceneResource& _scene)
@@ -205,8 +221,7 @@ namespace frost
 			for (MeshGeometry* geometry = head; NULL != geometry; geometry = geometry->next)
 			{
 				const MeshBvh& mesh = geometry->rays;
-				const uint32_t nodes = appendRayData(
-					_scene.words, mesh.tree.nodes.data(), mesh.tree.nodes.size() * sizeof(BvhNode));
+				const uint32_t nodes = appendRayBvh(_scene.words, mesh.tree);
 				const uint32_t primitives = uint32_t(_scene.words.size());
 				for (const BvhPrimitive& primitive : mesh.tree.primitives)
 				{
@@ -297,10 +312,7 @@ namespace frost
 		for (uint8_t ii = 0; ii < 2; ++ii)
 		{
 			const Bvh& tree = _render.trees[ii];
-			const uint32_t nodes = tree.nodes.empty()
-				? UINT32_MAX
-				: appendRayData(
-					  _scene.words, tree.nodes.data(), tree.nodes.size() * sizeof(BvhNode));
+			const uint32_t nodes = appendRayBvh(_scene.words, tree);
 			const uint32_t primitives = uint32_t(_scene.words.size());
 			for (const BvhPrimitive& primitive : tree.primitives)
 			{
@@ -331,18 +343,37 @@ namespace frost
 		if (resized)
 		{
 			if (bgfx::isValid(_scene.buffer)) { bgfx::destroy(_scene.buffer); }
+			if (bgfx::isValid(_scene.uploadBuffer)) { bgfx::destroy(_scene.uploadBuffer); }
 			_scene.capacity = max(size, max(256u, _scene.capacity * 2));
-			_scene.buffer = bgfx::createDynamicIndexBuffer(
+			// Keep scene reads in static GPU storage on every backend. Compute-write
+			// permits staged copies without making the destination CPU mappable.
+			const bgfx::Memory* memory = bgfx::alloc(_scene.capacity * sizeof(uint32_t));
+			memSet(memory->data, 0, memory->size);
+			memCopy(memory->data, _scene.words.data(), size * sizeof(uint32_t));
+			_scene.buffer = bgfx::createIndexBuffer(memory,
+				BGFX_BUFFER_INDEX32 | BGFX_BUFFER_COMPUTE_READ | BGFX_BUFFER_COMPUTE_WRITE);
+			bgfx::setName(_scene.buffer, "Ray scene geometry and materials");
+			_scene.uploadBuffer = bgfx::createDynamicIndexBuffer(
 				_scene.capacity, BGFX_BUFFER_INDEX32 | BGFX_BUFFER_COMPUTE_READ);
 			_scene.uploaded.clear();
 		}
-		if (!bgfx::isValid(_scene.buffer))
+		if (!bgfx::isValid(_scene.buffer) || !bgfx::isValid(_scene.uploadBuffer))
 		{
 			_scene.capacity = 0;
 			return;
 		}
 		// Only the header and scene suffix need comparison; immutable geometry is never scanned per
 		// frame.
+		const auto copy = [&](uint32_t _first, uint32_t _last)
+		{
+			const uint32_t bytes = (_last - _first) * sizeof(uint32_t);
+			bgfx::update(_scene.uploadBuffer, _first, bgfx::copy(_scene.words.data() + _first, bytes));
+			bgfx::BufferRegion source, destination;
+			source.init(_scene.uploadBuffer, _first * sizeof(uint32_t), bytes);
+			destination.init(_scene.buffer, _first * sizeof(uint32_t), bytes);
+			bgfx::blit(kRenderPassRayUpload, destination, source);
+			_stats.rayUploadBytes += bytes;
+		};
 		const auto upload = [&](uint32_t _first, uint32_t _last, uint32_t _previous)
 		{
 			uint32_t first = _first, previous = _previous;
@@ -362,19 +393,16 @@ namespace frost
 			}
 			if (first < _last)
 			{
-				bgfx::update(_scene.buffer, first,
-					bgfx::copy(_scene.words.data() + first, (_last - first) * sizeof(uint32_t)));
-				_stats.rayUploadBytes += uint64_t(_last - first) * sizeof(uint32_t);
+				copy(first, _last);
 			}
 		};
-		upload(0, 8, 0);
-		if ((assetsChanged || resized) && _scene.prefix > 8)
+		if (resized) { _stats.rayUploadBytes += uint64_t(_scene.capacity) * sizeof(uint32_t); }
+		else
 		{
-			bgfx::update(_scene.buffer, 8,
-				bgfx::copy(_scene.words.data() + 8, (_scene.prefix - 8) * sizeof(uint32_t)));
-			_stats.rayUploadBytes += uint64_t(_scene.prefix - 8) * sizeof(uint32_t);
+			upload(0, 8, 0);
+			if (assetsChanged && _scene.prefix > 8) { copy(8, _scene.prefix); }
+			upload(_scene.prefix, size, 8);
 		}
-		upload(_scene.prefix, size, 8);
 		_scene.uploaded.resize(8 + size - _scene.prefix);
 		memCopy(_scene.uploaded.data(), _scene.words.data(), 8 * sizeof(uint32_t));
 		memCopy(_scene.uploaded.data() + 8, _scene.words.data() + _scene.prefix,
@@ -412,164 +440,38 @@ namespace frost
 			const auto type = bgfx::getRendererType();
 			_scene->query = bgfx::createProgram(
 				bgfx::createEmbeddedShader(s_embeddedShaders, type, "cs_ray_query"), true);
-			_scene->debug = bgfx::createProgram(
-				bgfx::createEmbeddedShader(s_embeddedShaders, type, "cs_ray_debug"), true);
 			_scene->parameters = bgfx::createUniform("u_rayParameters", bgfx::UniformType::Vec4);
-			_scene->inverseViewProjection =
-				bgfx::createUniform("u_rayInverseViewProjection", bgfx::UniformType::Mat4);
 			bgfx::setViewName(kRenderPassRay, "Ray Queries");
-			bgfx::setViewName(kRenderPassBvh, "BVH Bounds");
-			_scene->boundsProgram = createProgram("vs_bvh_debug", "fs_bvh_debug");
-			_scene->boundsParameters = bgfx::createUniform("u_bvhDebug", bgfx::UniformType::Vec4);
-			float vertices[8][3];
-			for (uint8_t corner = 0; corner < 8; ++corner)
-			{
-				vertices[corner][0] = float(corner & 1);
-				vertices[corner][1] = float((corner >> 1) & 1);
-				vertices[corner][2] = float((corner >> 2) & 1);
-			}
-			const uint16_t indices[] = { 0,1, 2,3, 4,5, 6,7, 0,2, 1,3, 4,6, 5,7, 0,4, 1,5, 2,6, 3,7 };
-			bgfx::VertexLayout layout;
-			layout.begin().add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float).end();
-			_scene->boundsVertices = bgfx::createVertexBuffer(bgfx::copy(vertices, sizeof(vertices)), layout);
-			_scene->boundsIndices = bgfx::createIndexBuffer(bgfx::copy(indices, sizeof(indices)));
-			bgfx::setName(_scene->boundsVertices, "BVH bounds corners");
-			bgfx::setName(_scene->boundsIndices, "BVH bounds edges");
+			bgfx::setViewName(kRenderPassRayUpload, "Ray Scene Upload");
+
 		}
-		static void update(ResT<RenderFrame> _frame, ResT<GraphicsSettings> _settings,
-			ResT<MeshRenderResource> _render, ResMutT<RaySceneResource> _scene,
+		static void update(World& _world, ResT<GraphicsSettings> _settings,
+			QueryT<Entity, const ProbeVolumeComponent&> _volumes,
+			ResT<MeshRenderResource> _render, ResT<GraphicsDebugSettings> _debug, ResMutT<RaySceneResource> _scene,
 			ResMutT<GraphicsStatsResource> _stats)
 		{
 			FROST_PROFILER_SCOPE("RaySceneSystem::update", 0xff66aadd);
 			_scene->ready = false;
-			if ((!_settings->diffuseGi && !_settings->rayQueries && !_settings->rayDebug) ||
+			bool gi = false;
+			if (_settings->diffuseGi)
+			{
+				_volumes.each([&](Entity _entity, const ProbeVolumeComponent&)
+				{ gi = gi || isVisible(_world, _entity); });
+			}
+			if ((!gi && !_settings->rayQueries && _debug->view != GraphicsDebugView::RayNormals) ||
 				!bgfx::isValid(_scene->query))
 			{
 				return;
 			}
 			uploadRayScene(*_scene, *_render, *_stats);
-			if (!_scene->ready || !_settings->rayDebug || 0 == _frame->width || 0 == _frame->height)
-			{
-				return;
-			}
-			if (_scene->width != _frame->width || _scene->height != _frame->height)
-			{
-				if (bgfx::isValid(_scene->output)) { bgfx::destroy(_scene->output); }
-				_scene->width = _frame->width;
-				_scene->height = _frame->height;
-				_scene->output = bgfx::createTexture2D(_scene->width, _scene->height, false, 1,
-					bgfx::TextureFormat::RGBA8,
-					BGFX_TEXTURE_COMPUTE_WRITE | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
-			}
-			const float parameters[] = { float(_frame->width), float(_frame->height),
-				bgfx::getCaps()->homogeneousDepth ? -1.0f : 0.0f,
-				bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f };
-			bgfx::setUniform(_scene->parameters, parameters);
-			bgfx::setUniform(_scene->inverseViewProjection, _frame->inverseViewProjection);
-			bgfx::setBuffer(0, _scene->buffer, bgfx::Access::Read);
-			bgfx::setImage(1, _scene->output, 0, bgfx::Access::Write);
-			bgfx::dispatch(
-				kRenderPassRay, _scene->debug, (_frame->width + 7) / 8, (_frame->height + 7) / 8);
-		}
-		static void draw(World& _world, ResT<RenderFrame> _frame, ResT<GraphicsSettings> _settings,
-			ResT<MeshRenderResource> _render, ResT<SceneTargets> _targets,
-			ResMutT<RaySceneResource> _scene, ResMutT<GraphicsStatsResource> _stats)
-		{
-			if (!_settings->bvhDebug || !bgfx::isValid(_scene->boundsProgram) ||
-				0 == _frame->width || 0 == _frame->height) { return; }
-			FROST_PROFILER_SCOPE("RaySceneSystem::draw", 0xff66aadd);
-			_scene->bounds.clear();
-			const auto collect = [&](const Bvh& _tree, const float* _model, float _kind)
-			{
-				if (_tree.nodes.empty()) { return; }
-				struct Node { uint32_t index, depth; };
-				Node stack[64] = {};
-				uint32_t count = 1;
-				while (count > 0)
-				{
-					const Node entry = stack[--count];
-					const BvhNode& node = _tree.nodes[entry.index];
-					if (0 != node.count || (!_settings->bvhDebugLeaves &&
-						entry.depth >= _settings->bvhDebugDepth))
-					{
-						const Aabb bounds = NULL != _model ? transformBounds(node.bounds, _model) : node.bounds;
-						if (!visibleBounds(bounds, _frame->frustum)) { continue; }
-						const float data[] = { bounds.min.x, bounds.min.y, bounds.min.z,
-							float(entry.depth) / 48.0f, bounds.max.x, bounds.max.y, bounds.max.z, _kind };
-						_scene->bounds.insert(_scene->bounds.end(), data, data + 8);
-					}
-					else
-					{
-						stack[count++] = { node.first + 1, entry.depth + 1 };
-						stack[count++] = { node.first, entry.depth + 1 };
-					}
-				}
-			};
-			if (_settings->bvhDebugMesh)
-			{
-				uint32_t selected = uint32_t(_settings->bvhDebugEntity);
-				if (_settings->bvhDebugEntity < 0)
-				{
-					GraphicsRay ray; ray.origin = _frame->position; ray.cullBackFaces = false;
-					ray.direction = { _frame->cameraDirection[0], _frame->cameraDirection[1],
-						_frame->cameraDirection[2] };
-					GraphicsHit hit;
-					if (raycast(_world, ray, hit)) { selected = hit.entity.idx; }
-				}
-				for (uint32_t ii = 0; ii < _render->count; ++ii)
-				{
-					const MeshRenderItem& item = *_render->items.getPtr(ii);
-					if (item.entity.idx != selected) { continue; }
-					collect(item.mesh->geometry->rays.tree, item.model, 2.0f);
-					_stats->bvhDebugEntity = selected;
-					break;
-				}
-			}
-			else
-			{
-				collect(_render->trees[0], NULL, 0.0f);
-				collect(_render->trees[1], NULL, 1.0f);
-			}
-			bgfx::setViewRect(kRenderPassBvh, 0, 0, _frame->width, _frame->height);
-			bgfx::setViewFrameBuffer(kRenderPassBvh, _targets->lighting);
-			bgfx::setViewClear(kRenderPassBvh, BGFX_CLEAR_NONE);
-			bgfx::setViewTransform(kRenderPassBvh, _frame->view, _frame->projection);
-			const uint32_t total = uint32_t(_scene->bounds.size() / 8);
-			uint32_t begin = 0;
-			while (begin < total)
-			{
-				const uint32_t count = bgfx::getAvailInstanceDataBuffer(total - begin, 32);
-				if (0 == count) { break; }
-				bgfx::InstanceDataBuffer instances;
-				bgfx::allocInstanceDataBuffer(&instances, count, 32);
-				memCopy(instances.data, _scene->bounds.data() + begin * 8, count * 32);
-				const float parameters[] = { 1.0f / max(_frame->exposure, 0.0001f), 0, 0, 0 };
-				bgfx::setUniform(_scene->boundsParameters, parameters);
-				bgfx::setVertexBuffer(0, _scene->boundsVertices);
-				bgfx::setIndexBuffer(_scene->boundsIndices);
-				bgfx::setInstanceDataBuffer(&instances);
-				bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_PT_LINES |
-					(_settings->bvhDebugXray ? 0 : BGFX_STATE_DEPTH_TEST_LEQUAL));
-				bgfx::submit(kRenderPassBvh, _scene->boundsProgram);
-				begin += count;
-			}
-			_stats->bvhDebugNodes = begin;
+
 		}
 		static void shutdown(ResMutT<RaySceneResource> _scene)
 		{
-			if (bgfx::isValid(_scene->boundsProgram)) { bgfx::destroy(_scene->boundsProgram); }
-			if (bgfx::isValid(_scene->boundsParameters)) { bgfx::destroy(_scene->boundsParameters); }
-			if (bgfx::isValid(_scene->boundsVertices)) { bgfx::destroy(_scene->boundsVertices); }
-			if (bgfx::isValid(_scene->boundsIndices)) { bgfx::destroy(_scene->boundsIndices); }
 			if (bgfx::isValid(_scene->buffer)) { bgfx::destroy(_scene->buffer); }
-			if (bgfx::isValid(_scene->output)) { bgfx::destroy(_scene->output); }
+			if (bgfx::isValid(_scene->uploadBuffer)) { bgfx::destroy(_scene->uploadBuffer); }
 			if (bgfx::isValid(_scene->query)) { bgfx::destroy(_scene->query); }
-			if (bgfx::isValid(_scene->debug)) { bgfx::destroy(_scene->debug); }
 			if (bgfx::isValid(_scene->parameters)) { bgfx::destroy(_scene->parameters); }
-			if (bgfx::isValid(_scene->inverseViewProjection))
-			{
-				bgfx::destroy(_scene->inverseViewProjection);
-			}
 		}
 	};
 

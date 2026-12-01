@@ -141,6 +141,7 @@ namespace frost::editor
 		item.entity = entity;
 		item.key = "e_" + guidText(generateGuid());
 		item.name = "Entity";
+		item.folder = selectedFolder;
 		for (auto* type = getReflectTypes(); type; type = type->next)
 			if (const void* object = type->get(world, entity)) item.authored[type->name] = fields(type, object);
 		if (const auto* mesh = world.get<MeshComponent>(entity)) assets.pin(mesh->handle);
@@ -436,6 +437,66 @@ namespace frost::editor
 			selection.end());
 		changed();
 	}
+	std::string Session::editFolder(const std::string& action, const std::string& key, const std::string& value)
+	{
+		if (action != "folderCreate" && !folders.contains(key)) { throw std::runtime_error("Choose an outliner folder."); }
+		const auto before = folders;
+		auto after = before;
+		std::map<Id, std::string> previous, next;
+		const std::string oldSelection = selectedFolder;
+		std::string selection = key, label;
+		if (action == "folderCreate" || action == "folderRename")
+		{
+			if (value.empty() || value.find_first_of("\r\n") != std::string::npos) { throw std::runtime_error("Enter a folder name without line breaks."); }
+			const std::string parent = action == "folderCreate" ? key : folders.at(key).parent;
+			if (!parent.empty() && !folders.contains(parent)) { throw std::runtime_error("Folder parent is missing."); }
+			for (const auto& [id, folder] : folders)
+				if (id != key && folder.parent == parent && folder.name == value) { throw std::runtime_error("A folder with that name already exists here."); }
+			if (action == "folderCreate")
+			{
+				selection = "f_" + guidText(generateGuid()); after[selection] = {value, parent}; label = "Create Folder";
+			}
+			else { after[key].name = value; label = "Rename Folder"; }
+		}
+		else if (action == "folderMove")
+		{
+			if (!value.empty() && !folders.contains(value)) { throw std::runtime_error("Folder parent is missing."); }
+			for (std::string parent = value; !parent.empty(); parent = folders.at(parent).parent)
+				if (parent == key) { throw std::runtime_error("A folder cannot contain itself or its descendants."); }
+			for (const auto& [id, folder] : folders)
+				if (id != key && folder.parent == value && folder.name == after[key].name) { throw std::runtime_error("A folder with that name already exists here."); }
+			after[key].parent = value; label = "Move Folder";
+		}
+		else if (action == "folderDelete")
+		{
+			selection = folders.at(key).parent;
+			for (auto& [id, folder] : after) if (folder.parent == key) { folder.parent = selection; }
+			for (const auto& [id, item] : records) if (item.folder == key) { previous[id] = key; next[id] = selection; }
+			after.erase(key); label = "Delete Folder (Keep Contents)";
+		}
+		else { throw std::runtime_error("Unknown folder operation."); }
+		const auto apply = [this](const auto& data, const auto& assignments, const std::string& selected)
+		{
+			folders = data; selectedFolder = selected; this->selection.clear();
+			for (const auto& [id, folder] : assignments) if (auto* item = find(id)) { item->folder = folder; }
+			++hierarchyVersion;
+		};
+		execute({label, [apply, after, next, selection] { apply(after, next, selection); },
+			[apply, before, previous, oldSelection] { apply(before, previous, oldSelection); }});
+		return selection;
+	}
+	void Session::moveToFolder(const std::vector<Id>& ids, const std::string& folder)
+	{
+		if (!folder.empty() && !folders.contains(folder)) { throw std::runtime_error("Choose an outliner folder."); }
+		std::map<Id, std::string> before;
+		for (Id id : descendants(ids)) if (const auto* item = find(id); item && !item->hidden) { before[id] = item->folder; }
+		if (before.empty()) { return; }
+		const auto apply = [this, before, folder](bool forward)
+		{
+			for (const auto& [id, previous] : before) if (auto* item = find(id)) { item->folder = forward ? folder : previous; }
+		};
+		execute({"Move to Folder", [apply] { apply(true); }, [apply] { apply(false); }});
+	}
 	void Session::create()
 	{
 		const Entity entity = world.spawn().id();
@@ -449,7 +510,7 @@ namespace frost::editor
 				 [this, id, values]
 				 {
 					 restore(values);
-					 selection = {id};
+					 selection = {id}; selectedFolder.clear();
 				 },
 				 [this, id] { hide({id}); }});
 	}
@@ -526,7 +587,7 @@ namespace frost::editor
 				 [this, values, ids]
 				 {
 					 restore(values);
-					 selection = ids;
+					 selection = ids; selectedFolder.clear();
 				 },
 				 [this, ids, before]
 				 {
@@ -583,6 +644,7 @@ namespace frost::editor
 	}
 	void Session::select(Id id, int mode)
 	{
+		selectedFolder.clear();
 		if (!find(id) || find(id)->hidden)
 		{
 			selection.clear();

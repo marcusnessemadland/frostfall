@@ -60,6 +60,7 @@
             </MenuItem>
             <MenuItem Header="_Entity">
                 <MenuItem Header="Create Empty" Click="CreateEntity"/>
+                <MenuItem Header="Create Outliner Folder…" Click="CreateSceneFolder"/>
                 <MenuItem Header="Unparent Selection" Click="Unparent"/>
             </MenuItem>
             <MenuItem Header="_Assets">
@@ -128,7 +129,26 @@
                     <layout:LayoutPanel Orientation="Vertical">
                     <layout:LayoutDocumentPane>
                         <layout:LayoutDocument x:Name="ViewportPanel" ContentId="viewport" Title="Scene View" CanClose="False">
-                            <Border x:Name="ViewportContainer" Background="#202428" AllowDrop="True" Drop="ViewportDrop" DragOver="ViewportDragOver"/>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" BorderBrush="#C2CDD2" BorderThickness="0,0,0,1" Padding="7,3">
+                                    <WrapPanel>
+                                        <TextBlock Text="View" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <ComboBox x:Name="DebugViewBox" Width="155" SelectionChanged="DebugViewChanged" SelectedValuePath="Tag">
+                                            <ComboBoxItem Content="Budgets: Off" Tag="0"/>
+                                            <ComboBoxItem Content="Light budget" Tag="12"/>
+                                            <ComboBoxItem Content="Shadow budget" Tag="13"/>
+                                            <ComboBoxItem Content="Vertex budget" Tag="14"/>
+                                        </ComboBox>
+                                        <WrapPanel x:Name="BudgetControls" Orientation="Horizontal" Visibility="Collapsed">
+                                            <TextBlock Text="Budget" VerticalAlignment="Center" Margin="12,0,5,0"/>
+                                            <TextBox x:Name="BudgetLimit" Width="65" LostKeyboardFocus="BudgetChanged" KeyDown="BudgetKeyDown"/>
+                                            <TextBlock x:Name="BudgetUnits" VerticalAlignment="Center" Margin="5,0,12,0"/>
+                                            <TextBlock Text="Green/yellow: within budget · Red: over · Magenta: over 2x" VerticalAlignment="Center" Foreground="#52636C"/>
+                                        </WrapPanel>
+                                    </WrapPanel>
+                                </Border>
+                                <Border x:Name="ViewportContainer" Background="#202428" AllowDrop="True" Drop="ViewportDrop" DragOver="ViewportDragOver"/>
+                            </DockPanel>
                         </layout:LayoutDocument>
                     </layout:LayoutDocumentPane>
                     <layout:LayoutAnchorablePane DockHeight="190">
