@@ -1277,6 +1277,13 @@ int main(int _argc, const char* _argv[])
 	int64_t convertElapsed = -now;
 
 	if (!validCoordinateSystem) { help("Unknown coordinateSystem."); return 1; }
+	// Scene overrides follow source material order, independently of draw grouping.
+	stl::vector<stl::string> slotNames;
+	for (const Group& group : mesh.m_groups)
+	{
+		if (std::find(slotNames.begin(), slotNames.end(), group.m_material) == slotNames.end()) { slotNames.push_back(group.m_material); }
+	}
+
 	std::sort(mesh.m_groups.begin(), mesh.m_groups.end(), GroupSortByMaterial() );
 
 	bool changeWinding = ccw;
@@ -1476,13 +1483,10 @@ int main(int _argc, const char* _argv[])
 	struct MaterialSlot { stl::string name; uint32_t dependency = UINT32_MAX; };
 	stl::vector<MaterialSlot> materialSlots;
 	stl::vector<frost::AssetDependency> dependencies;
-	for (const Group& group : mesh.m_groups)
+	for (const stl::string& name : slotNames)
 	{
-		bool found = false;
-		for (const MaterialSlot& slot : materialSlots) { found |= slot.name == group.m_material; }
-		if (found) { continue; }
 		MaterialSlot slot;
-		slot.name = group.m_material;
+		slot.name = name;
 		char key[1024];
 		bx::snprintf(key, sizeof(key), "materials/%s", 0 == slot.name.size() ? "default" : slot.name.c_str());
 		const frost::StringView value = settings.get(key);

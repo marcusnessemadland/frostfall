@@ -80,6 +80,20 @@ namespace frost
 				bgfx::dbgTextPrintf(x, y + 3, 0x0A,
 					"framerate:   %5.2f fps",
 					fps);
+
+				constexpr double toMiB = 1.0 / (1024.0 * 1024.0);
+				char vramUsed[24] = "N/A", memoryMax[24] = "N/A";
+				if (stats->gpuMemoryUsed >= 0) { snprintf(vramUsed, sizeof(vramUsed), "%.1f", double(stats->gpuMemoryUsed) * toMiB); }
+				if (stats->gpuMemoryMax > 0) { snprintf(memoryMax, sizeof(memoryMax), "%.1f", double(stats->gpuMemoryMax) * toMiB); }
+
+				// bgfx has a shared GPU memory maximum, with no separate texture budget.
+				bgfx::dbgTextPrintf(x, y + 4, green,
+					"texture:     %7.1f / %7s MiB",
+					double(stats->textureMemoryUsed) * toMiB, memoryMax);
+
+				bgfx::dbgTextPrintf(x, y + 5, green,
+					"vram:        %7s / %7s MiB",
+					vramUsed, memoryMax);
 			}
 
 			// Build stats TODO:
@@ -121,11 +135,10 @@ namespace frost
 					__TIME__);
 
 				bgfx::dbgTextPrintf(x + 4, y + 1, white,
-					"%s GPU [%04X:%04X] / VRAM: %lld MB",
+					"%s GPU [%04X:%04X]",
 					vendor,
 					caps->vendorId,
-					caps->deviceId,
-					(long long)(stats->gpuMemoryMax / (1024 * 1024)));
+					caps->deviceId);
 			}
 	}
 
