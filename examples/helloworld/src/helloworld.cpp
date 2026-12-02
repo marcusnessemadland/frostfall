@@ -120,6 +120,7 @@ int main(int _argc, const char* _argv[])
 		app.insertResource<frost::GraphicsDesc>(
 			frost::GraphicsDesc{ renderer });
 		app.addPlugins<frost::GraphicsPlugin>();
+
 		app.addPlugins<frost::ImGuiPlugin>();
 
 		app.insertResource<frost::SceneDesc>();

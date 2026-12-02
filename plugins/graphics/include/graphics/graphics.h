@@ -292,7 +292,7 @@ namespace frost
 	{
 		Entity light;
 		uint16_t resolution = 4096;//1024;
-		float distance = 150.0f;
+		float distance = 40.0f;//150.0f;
 		float splitLambda = 0.7f;
 		float casterDistance = 0.0f; //!< Zero includes the scene caster extent; positive values
 									 //!< explicitly limit upstream reach.
