@@ -3,17 +3,14 @@ Frostfall Engine
 
 Keep it simple, intelligent and user-centric.
 
-[![License](https://img.shields.io/badge/license-BSD--2%20clause-blue.svg)]([https://bkaradzic.github.io/bgfx/license.html](https://github.com/marcusnessemadland/frostfall/blob/main/LICENSE))
+[![License](https://img.shields.io/badge/license-BSD--2%20clause-blue.svg)](https://github.com/marcusnessemadland/frostfall/blob/main/LICENSE)
 
 Contact
 -------
 
 [@marcusnessemadland](marcus@madland.info)  
 
-Project page  
-https://github.com/marcusnessemadland/frostfall
-
-[License (BSD 2-clause)]([https://github.com/bkaradzic/bx/blob/master/LICENSE](https://github.com/marcusnessemadland/frostfall/blob/main/LICENSE))
+[License (BSD 2-clause)](https://github.com/marcusnessemadland/frostfall/blob/main/LICENSE)
 -----------------------------------------------------------------------------
 
 <a href="http://opensource.org/licenses/BSD-2-Clause" target="_blank">
