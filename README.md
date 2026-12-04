@@ -3,14 +3,7 @@ Frostfall Engine
 
 Keep it simple, intelligent and user-centric.
 
-[![GitHub Actions](https://github.com/bkaradzic/bx/actions/workflows/main.yml/badge.svg)](https://github.com/bkaradzic/bx/actions)
-[![License](https://img.shields.io/badge/license-BSD--2%20clause-blue.svg)](https://bkaradzic.github.io/bgfx/license.html)
-
-Goals:
-
- - Provide OS/runtime/compiler independent core functionality to be able to
-   write cross-platform games.
- - Compile without C Runtime (CRT) and without C++ Standard Library (STL).
+[![License](https://img.shields.io/badge/license-BSD--2%20clause-blue.svg)]([https://bkaradzic.github.io/bgfx/license.html](https://github.com/marcusnessemadland/frostfall/blob/main/LICENSE))
 
 Contact
 -------
@@ -20,7 +13,7 @@ Contact
 Project page  
 https://github.com/marcusnessemadland/frostfall
 
-[License (BSD 2-clause)](https://github.com/bkaradzic/bx/blob/master/LICENSE)
+[License (BSD 2-clause)]([https://github.com/bkaradzic/bx/blob/master/LICENSE](https://github.com/marcusnessemadland/frostfall/blob/main/LICENSE))
 -----------------------------------------------------------------------------
 
 <a href="http://opensource.org/licenses/BSD-2-Clause" target="_blank">
