@@ -3,7 +3,6 @@
  * License: See LICENSE in the project root.
  */
 #include "session.h"
-#include <scene/validation.h>
 #include <algorithm>
 #include <cctype>
 
@@ -702,6 +701,7 @@ namespace frost::editor
 			writeText(compilerInput, inputText);
 		}
 		std::wstring command = argument(compilerPath) + L" -f " + argument(compilerInput) + L" -o " + argument(compilerTemporary);
+		if (tool == "scenec") { command += L" --runtime " + argument(assets.runtime); }
 		if (tool == "meshc" || tool == "texturec")
 		{
 			command = argument(compilerPath) + L" --config " + argument(target) + L" -o " + argument(compilerTemporary);
@@ -941,7 +941,8 @@ namespace frost::editor
 			const auto& data = descriptions.at(file);
 			const std::string type = sourceType(file, data), tool = compilerName(type);
 			const auto binary = assets.entries.find(data.at("guid"));
-			if (!rebuild && binary != assets.entries.end() && fs::exists(binary->second.path) && typeName(binary->second.header.type) == type)
+			if (!rebuild && binary != assets.entries.end() && fs::exists(binary->second.path) && typeName(binary->second.header.type) == type
+				&& (type != "Scene" || binary->second.header.payloadVersion == kSceneVersion))
 			{
 				++skipped;
 				return;

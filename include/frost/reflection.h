@@ -106,6 +106,21 @@ namespace frost
 		return nullptr;
 	}
 
+	inline const ReflectField* findReflectField(const ReflectType* _type, const char* _name)
+	{
+		if (nullptr != _type)
+		{
+			for (uint32_t ii = 0; ii < _type->numFields; ++ii)
+			{
+				if (0 == std::strcmp(_type->fields[ii].name, _name))
+				{
+					return &_type->fields[ii];
+				}
+			}
+		}
+		return nullptr;
+	}
+
 	/// Specialize for application handles. Resolution is supplied by the asset owner.
 	template <typename Ty> struct ReflectAsset
 	{

@@ -6,7 +6,10 @@
 #ifndef FROST_PLUGIN_SCENE_H_HEADER_GUARD
 #define FROST_PLUGIN_SCENE_H_HEADER_GUARD
 
-#include <graphics/graphics.h>
+#include <frost/asset.h>
+#include <frost/ecs.h>
+#include <frost/handle.h>
+#include <frost/string.h>
 
 namespace frost
 {
@@ -14,28 +17,28 @@ namespace frost
 	FROST_ERROR_RESULT(kErrorSceneCreate, FROST_MAKEFOURCC('s', 'c', 'n', 'c'));
 	FROST_ERROR_RESULT(kErrorSceneFormat, FROST_MAKEFOURCC('s', 'c', 'n', 'f'));
 	constexpr uint32_t kAssetTypeScene = FROST_MAKEFOURCC('S', 'C', 'N', 'E');
-	constexpr uint32_t kSceneVersion = 5;
-	constexpr uint32_t kSceneLegacyVersion = 4;
+	constexpr uint32_t kSceneVersion = 6;
 	constexpr uint32_t kSceneReflectedComponent = UINT32_MAX;
 
 	/// Resolved dependencies, in the order of the scene asset's dependency table.
 	///
 	struct SceneDependency
 	{
+		Guid guid;
 		uint32_t type;
 		uint16_t handle;
+		void (*retain)(uint16_t);
+		void (*destroy)(uint16_t);
 
-		SceneDependency(MeshHandle _handle)
-		: type(kAssetTypeMesh), handle(_handle.idx)
-		{}
-
-		SceneDependency(MaterialHandle _handle)
-		: type(kAssetTypeMaterial), handle(_handle.idx)
-		{}
-
-		SceneDependency(TextureHandle _handle)
-		: type(kAssetTypeTexture), handle(_handle.idx)
-		{}
+		template<typename Ty>
+		SceneDependency(uint32_t _type, Ty _handle)
+			: guid(getGuid(_handle))
+			, type(_type)
+			, handle(_handle.idx)
+			, retain([](uint16_t _idx) { addRef(Ty{ _idx }); })
+			, destroy([](uint16_t _idx) { release(Ty{ _idx }); })
+		{
+		}
 	};
 
 	///
@@ -63,31 +66,10 @@ namespace frost
 	///
 	Entity findSceneEntity(const World& _world, Entity _root, StringView _name);
 
-	/// Legacy version 4 metadata. New scenes use named reflected component records.
+	/// Validate scene records without requiring component registration or resolved assets.
+	/// Does not consume _mem.
 	///
-	struct SceneField
-	{
-		enum Type { Float, Uint32, Bool, Mesh, Texture, Materials, Discard };
-		const char* name;
-		Type type;
-		uint32_t offset;
-		uint32_t count = 1;
-	};
-
-	///
-	struct SceneComponentSchema
-	{
-		uint32_t id;
-		const char* name;
-		uint32_t size;
-		const SceneField* fields;
-		uint32_t numFields;
-		void (*defaults)(void*);
-		void (*spawn)(World&, Entity, const void*);
-	};
-
-	const SceneComponentSchema* getSceneComponentSchema(uint32_t _id);
-	const SceneComponentSchema* getSceneComponentSchema(StringView _name);
+	bool validateSceneAsset(const Memory* _mem, Error* _err = ErrorIgnore{});
 
 } // namespace frost
 

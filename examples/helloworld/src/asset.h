@@ -191,15 +191,15 @@ namespace
 				const uint16_t handle = load(index, _err);
 				if (dependency.type == frost::kAssetTypeMesh)
 				{
-					dependencies.emplace_back(frost::MeshHandle{ handle });
+					dependencies.emplace_back(dependency.type, frost::MeshHandle{ handle });
 				}
 				else if (dependency.type == frost::kAssetTypeMaterial)
 				{
-					dependencies.emplace_back(frost::MaterialHandle{ handle }); materials.push_back({ handle });
+					dependencies.emplace_back(dependency.type, frost::MaterialHandle{ handle }); materials.push_back({ handle });
 				}
 				else if (dependency.type == frost::kAssetTypeTexture)
 				{
-					dependencies.emplace_back(frost::TextureHandle{ handle }); textures.push_back({ handle });
+					dependencies.emplace_back(dependency.type, frost::TextureHandle{ handle }); textures.push_back({ handle });
 				}
 			}
 

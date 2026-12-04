@@ -6,7 +6,6 @@
 #include <device/plugin.h>
 #include <graphics/plugin.h>
 #include <scene/plugin.h>
-#include <scene/validation.h>
 #include "../../../examples/helloworld/src/camera.h"
 #include "../../../examples/helloworld/src/scene.h"
 #include <SDL3/SDL.h>
@@ -467,7 +466,7 @@ int main(int argc, char** argv)
 			writeText(cookFolder / "triangle.obj", triangle);
 			writeText(cookFolder / "material.asset", "guid = " + materialGuid + "\nbaseColor = 1 1 1 1\nmetallic = 0\nroughness = 1\n[baseColor]\ntexture = " + textureGuid + "\n");
 			writeText(cookFolder / "mesh.asset", "guid = " + meshGuid + "\nsource = triangle.obj\ncoordinateSystem = lh-up+y\npackNormal = 1\ntangent = true\ncompress = false\nlod = false\n[materials]\nslot_0 = " + materialGuid + "\n");
-			writeText(cookFolder / "scene.asset", "guid = " + cookSceneGuid + "\nentities = Triangle\n[entities/Triangle]\ncomponents = Transform Mesh\n[entities/Triangle/Transform]\nposition = 0 0 0\n[entities/Triangle/Mesh]\nhandle = " + meshGuid + "\n");
+			writeText(cookFolder / "scene.asset", "guid = " + cookSceneGuid + "\nentities = Triangle\n[entities/Triangle]\ncomponents = Transform Mesh\n[entities/Triangle/Transform]\nposition = 0 0 0\n[entities/Triangle/Mesh]\nhandle = " + meshGuid + "\nmaterials = " + materialGuid + "\n");
 			const auto logCursor = session.nextLogId - 1;
 			session.request({"compile", utf8(cookFolder)});
 			check(session.compiler && session.compileTotal == 3 && session.compileSkipped == 1,
@@ -477,10 +476,30 @@ int main(int argc, char** argv)
 				  "Folder Compile did not publish all compiler results");
 			const auto cookedScene = SceneHandle{session.assets.load(cookSceneGuid, kAssetTypeScene)};
 			const auto meshCount = world.query<const MeshComponent&>().getCount();
+			const auto shadowRevision = world.getResource<LocalShadowResource>()->revision;
 			const auto cookedInstance = spawnScene(world, cookedScene, ErrorAssert{});
+			check(!world.get<TransformComponent>(cookedInstance),
+				"Scene instance roots must not acquire graphics components");
+			const auto* cookedMesh = world.get<MeshComponent>(
+				findSceneEntity(world, cookedInstance, "Triangle"));
+			check(cookedMesh && guidText(getGuid(cookedMesh->handle)) != meshGuid,
+				"Scene cooking must replace material overrides with an ordinary mesh asset");
+			const auto& variant = session.assets.entries.at(guidText(getGuid(cookedMesh->handle)));
+			auto variantBytes = readFile(variant.path);
+			Memory variantMemory{variantBytes.data(), uint32_t(variantBytes.size())};
+			AssetDependency variantMaterial;
+			check(readAssetDependency(&variantMemory, 0, &variantMaterial) &&
+				guidText(variantMaterial.guid) == materialGuid &&
+				variantMaterial.type == kAssetTypeMaterial,
+				"Cooked mesh variants must retain their authored material dependency");
+			check(world.getResource<LocalShadowResource>()->revision > shadowRevision,
+				"Graphics must invalidate shadows when reflected meshes are inserted");
 			check(world.query<const MeshComponent&>().getCount() == meshCount + 1,
 				  "A scene compiled from an empty runtime subtree must instantiate geometry");
+			const auto insertedRevision = world.getResource<LocalShadowResource>()->revision;
 			despawnScene(world, cookedInstance);
+			check(world.getResource<LocalShadowResource>()->revision > insertedRevision,
+				"Graphics must invalidate shadows when scene meshes are removed");
 			const auto past = fs::file_time_type::clock::now() - std::chrono::hours(1);
 			fs::last_write_time(root / "runtime/cook/mesh.bin", past);
 			session.request({"compile", utf8(cookFolder)});

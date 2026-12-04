@@ -194,7 +194,7 @@ namespace frost
 		static void endFrame()
 		{
 			FROST_PROFILER_SCOPE("BgfxSystem::endFrame", 0xff66aadd);
-			drawDebugStats();
+			//drawDebugStats();
 
 			// Includes synchronization with the rendering thread.
 			FROST_PROFILER_SCOPE("bgfx::frame", 0xff999999);

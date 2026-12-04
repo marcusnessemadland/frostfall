@@ -16,12 +16,13 @@
 #include <frost/ecs.h>
 #include <frost/commandline.h>
 #include <frost/os.h>
+#include <frost/file.h>
 
 // Engine plugins
+#include <scene/plugin.h>
 #include <device/plugin.h>
 #include <graphics/plugin.h>
 #include <imgui/plugin.h>
-#include <scene/plugin.h>
 
 #if HELLOWORLD_CONFIG_EDITOR
 #include <editor/plugin.h>
@@ -48,10 +49,10 @@ namespace
 static const frost::CommandLineOption s_options[] =
 {
 	{ NULL, "game", 0, NULL, "Run the game without starting the editor." },
-	{ 'h',   "help",   0, NULL,       "Display this help and exit." },
 	{ NULL,  "renderer", 1, "<renderer>", "Graphics backend: auto, opengl, d3d11, d3d12, vulkan.\n" },
 	{ NULL,  "width",  1, "<width>",  "Startup window width.\n"     },
-	{ NULL,  "height", 1, "<height>", "Startup window height.\n"    }
+	{ NULL,  "height", 1, "<height>", "Startup window height.\n"    },
+	{ 'h', "help", 0, NULL, "Display this help and exit." }
 };
 
 static void help(const char* _error = NULL)
@@ -128,15 +129,15 @@ int main(int _argc, const char* _argv[])
 	}
 
 #if HELLOWORLD_CONFIG_EDITOR
-    if (!cmdLine.hasArg("game"))
-    {
-        frost::EditorDesc editor;
-        editor.projectPath = FROST_EXAMPLE_PROJECT;
-        editor.offlinePath = "offline";
-        editor.runtimePath = "runtime";
-        app.insertResource<frost::EditorDesc>(editor);
-        app.addPlugins<frost::EditorPlugin>();
-    }
+	if (!cmdLine.hasArg("game"))
+	{
+		frost::EditorDesc editor;
+		editor.projectPath = FROST_EXAMPLE_PROJECT;
+		editor.offlinePath = "offline";
+		editor.runtimePath = "runtime";
+		app.insertResource<frost::EditorDesc>(editor);
+		app.addPlugins<frost::EditorPlugin>();
+	}
 #endif
 
 	app.run();

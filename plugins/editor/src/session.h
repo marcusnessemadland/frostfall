@@ -8,7 +8,6 @@
 #include <editor/plugin.h>
 #include <device/device.h>
 #include <frost/reflection.h>
-#include <scene/reflection.h>
 #include "assets.h"
 #include "wire.h"
 #include <functional>
@@ -205,14 +204,10 @@ namespace frost::editor
 		void focus();
 	};
 	inline Session* s_session = nullptr;
-	inline const SceneComponentSchema* schema(const ReflectType* type)
+	inline const ReflectType* findSceneReflectType(const std::string& name)
 	{
-		if (!type) return nullptr;
-		std::string name(type->name);
-		const std::string suffix = "Component";
-		if (name.ends_with(suffix))
-			name.resize(name.size() - suffix.size());
-		return getSceneComponentSchema(name.c_str());
+		if (const auto* type = findReflectType(name.c_str())) return type;
+		return findReflectType((name + "Component").c_str());
 	}
 	inline bool persistable(const ReflectType* type)
 	{
@@ -220,10 +215,7 @@ namespace frost::editor
 	}
 	inline const ReflectField* field(const ReflectType* type, const std::string& name)
 	{
-		for (uint32_t ii = 0; ii < type->numFields; ++ii)
-			if (type->fields[ii].name == name)
-				return &type->fields[ii];
-		return nullptr;
+		return findReflectField(type, name.c_str());
 	}
 	inline Fields fields(const ReflectType* type, const void* object)
 	{

@@ -1,4 +1,10 @@
-if(NOT WIN32)
+cmake_dependent_option(FROST_BUILD_TOOLS_SCENEC "Build scene compiler." ON
+	"FROST_BUILD_TOOLS;NOT CMAKE_CROSSCOMPILING" OFF)
+cmake_dependent_option(FROST_BUILD_TOOLS_UNREALC "Build Unreal glTF scene converter." ON
+	"FROST_BUILD_TOOLS;NOT CMAKE_CROSSCOMPILING" OFF)
+add_subdirectory(tools)
+
+if(NOT WIN32 OR NOT FROST_EDITOR)
     return()
 endif()
 

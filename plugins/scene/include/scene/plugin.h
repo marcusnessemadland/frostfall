@@ -19,13 +19,6 @@ namespace frost
 
 	///
 	///
-	struct SceneSettings
-	{
-		// TODO: What runtime options could we have for scene?
-	};
-
-	///
-	///
 	struct ScenePlugin : PluginI
 	{
 		virtual void build(App& _app) override;

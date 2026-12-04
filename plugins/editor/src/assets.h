@@ -5,6 +5,7 @@
 #ifndef FROST_EDITOR_ASSETS_H
 #define FROST_EDITOR_ASSETS_H
 #include <scene/scene.h>
+#include <graphics/graphics.h>
 #include <frost/bounds.h>
 #include <frost/settings.h>
 #include <bgfx/bgfx.h>
@@ -387,16 +388,16 @@ namespace frost::editor
 					}
 					const uint16_t handle = load(guidText(dependency.guid), dependency.type);
 					if (dependency.type == kAssetTypeMesh)
-						dependencies.emplace_back(MeshHandle{handle});
+						dependencies.emplace_back(dependency.type, MeshHandle{ handle });
 					else if (dependency.type == kAssetTypeTexture)
 					{
 						textures.push_back({handle});
-						dependencies.emplace_back(TextureHandle{handle});
+						dependencies.emplace_back(dependency.type, TextureHandle{ handle });
 					}
 					else if (dependency.type == kAssetTypeMaterial)
 					{
 						materials.push_back({handle});
-						dependencies.emplace_back(MaterialHandle{handle});
+						dependencies.emplace_back(dependency.type, MaterialHandle{ handle });
 					}
 				}
 				const Memory* memory = copyMemory(allocator, bytes.data(), uint32_t(bytes.size()));
