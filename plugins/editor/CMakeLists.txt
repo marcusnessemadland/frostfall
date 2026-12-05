@@ -19,7 +19,12 @@ list(GET FROST_NETHOST_DIRS 0 FROST_NETHOST_DIR)
 
 set(FROST_EDITOR_UI "${CMAKE_CURRENT_SOURCE_DIR}/ui/Frost.Editor.csproj")
 set(FROST_EDITOR_MANAGED_OUTPUT "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/editor")
-add_custom_target(editor_ui
+file(GLOB_RECURSE FROST_EDITOR_UI_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.cs"
+    "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.csproj"
+    "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.xaml")
+set(FROST_EDITOR_UI_STAMP "${FROST_EDITOR_MANAGED_OUTPUT}/editor_ui.stamp")
+add_custom_command(OUTPUT "${FROST_EDITOR_UI_STAMP}"
     # Let the installed dotnet SDK resolve its own paths instead of inheriting IDE overrides.
     COMMAND "${CMAKE_COMMAND}" -E env
         --unset=MSBuildSDKsPath
@@ -36,12 +41,15 @@ add_custom_target(editor_ui
         "-p:BaseIntermediateOutputPath=${CMAKE_CURRENT_BINARY_DIR}/obj/"
         --verbosity minimal
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${FROST_NETHOST_DIR}/nethost.dll" "${FROST_EDITOR_MANAGED_OUTPUT}/nethost.dll"
+    COMMAND "${CMAKE_COMMAND}" -E touch "${FROST_EDITOR_UI_STAMP}"
+    DEPENDS ${FROST_EDITOR_UI_SOURCES} "${FROST_NETHOST_DIR}/nethost.dll"
+    COMMENT "Building the editor UI"
     VERBATIM
 )
-set_target_properties(editor_ui PROPERTIES FOLDER "frost/plugins/editor")
 
 add_library(editor STATIC src/editor.cpp src/session.cpp src/documents.cpp src/api.cpp src/viewport.cpp
-    src/session.h src/assets.h src/wire.h include/editor/editor.h include/editor/plugin.h)
+    src/session.h src/assets.h src/wire.h include/editor/editor.h include/editor/plugin.h
+    "${FROST_EDITOR_UI_STAMP}")
 target_include_directories(editor PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" PRIVATE
     "${FROST_NETHOST_DIR}"
     "${FROST_DIR}/plugins/graphics/3rdparty/bgfx/bgfx/3rdparty"
@@ -51,7 +59,6 @@ target_compile_definitions(editor PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 if(MSVC)
     target_compile_options(editor PRIVATE /EHsc /utf-8)
 endif()
-add_dependencies(editor editor_ui)
 set_target_properties(editor PROPERTIES FOLDER "frost/plugins/editor")
 
 option(FROST_BUILD_EDITOR_TESTS "Build native editor integration tests." OFF)

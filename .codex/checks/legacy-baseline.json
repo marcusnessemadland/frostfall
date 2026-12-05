@@ -1,0 +1,5391 @@
+{
+  "version": 1,
+  "created": "2026-12-05",
+  "purpose": "Existing cleanup debt; not permission for new violations.",
+  "entries": [
+    {
+      "rule": "CXX-001",
+      "path": "include/frost/bufferstorage.h",
+      "line": 20,
+      "fingerprint": "12e6275959306718374cb1f5",
+      "example": "enum class Ordering { Ordered, Unordered };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-001",
+      "path": "include/frost/bufferstorage.h",
+      "line": 15,
+      "fingerprint": "a205023ef5f7e01e5ccfce39",
+      "example": "enum class Element { First, Last };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-001",
+      "path": "include/frost/reflection.h",
+      "line": 23,
+      "fingerprint": "777e8e4fea13f234c8246642",
+      "example": "enum class ReflectKind : uint8_t",
+      "count": 1
+    },
+    {
+      "rule": "CXX-001",
+      "path": "include/frost/scanner.h",
+      "line": 30,
+      "fingerprint": "b2f0bf8585d7f8f28cc29d19",
+      "example": "enum class Class : uint8_t",
+      "count": 1
+    },
+    {
+      "rule": "CXX-001",
+      "path": "include/frost/scanner.h",
+      "line": 43,
+      "fingerprint": "f2f7828339ef89b35f7e3c50",
+      "example": "enum class Cursor : uint8_t",
+      "count": 1
+    },
+    {
+      "rule": "CXX-001",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 778,
+      "fingerprint": "056e2d8073f21dbb8bb0dd98",
+      "example": "enum class ShadowCasters { All, Static, Dynamic };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-001",
+      "path": "plugins/graphics/tools/shaderc/pp.cpp",
+      "line": 25,
+      "fingerprint": "0ab4b04e0a093c31dee15a5e",
+      "example": "enum class Kind : uint8_t",
+      "count": 1
+    },
+    {
+      "rule": "CXX-001",
+      "path": "plugins/graphics/tools/shaderc/pp.cpp",
+      "line": 713,
+      "fingerprint": "aea5f9edb4d4aeab5fa00ca5",
+      "example": "enum class Op : uint8_t",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/editor/src/assets.h",
+      "line": 17,
+      "fingerprint": "437988867327f261c4544c80",
+      "example": "#include <sstream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/editor/src/assets.h",
+      "line": 14,
+      "fingerprint": "9a5c158f7ad1fc04ce50718a",
+      "example": "#include <fstream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 12,
+      "fingerprint": "cd10014fa472b79d29a53025",
+      "example": "#include <iostream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 14,
+      "fingerprint": "9a5c158f7ad1fc04ce50718a",
+      "example": "#include <fstream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 17,
+      "fingerprint": "437988867327f261c4544c80",
+      "example": "#include <sstream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 15,
+      "fingerprint": "9a5c158f7ad1fc04ce50718a",
+      "example": "#include <fstream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 18,
+      "fingerprint": "f18afc31a106a0c6842e35f4",
+      "example": "#include <iomanip>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 11,
+      "fingerprint": "cd10014fa472b79d29a53025",
+      "example": "#include <iostream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 11,
+      "fingerprint": "cd10014fa472b79d29a53025",
+      "example": "#include <iostream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-002",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 11,
+      "fingerprint": "cd10014fa472b79d29a53025",
+      "example": "#include <iostream>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 543,
+      "fingerprint": "1e262cd7d110812f5726055a",
+      "example": "try",
+      "count": 2
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 352,
+      "fingerprint": "30cef55733d28c01230a7e7f",
+      "example": "if (!item || item->hidden || !world.contains(item->entity)) throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 490,
+      "fingerprint": "46688f8d496071370ed8bb40",
+      "example": "throw std::runtime_error( + action);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 413,
+      "fingerprint": "74a588657930426c1f8baa81",
+      "example": "throw std::runtime_error( );",
+      "count": 4
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 557,
+      "fingerprint": "8dc7370bc6dec92b582d9297",
+      "example": "throw;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 287,
+      "fingerprint": "926cef324fb8f10a9ab73087",
+      "example": "if (value < 1 || value > 1000000) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 277,
+      "fingerprint": "a198c9ecf499dfec0549b077",
+      "example": "if (view < 0 || view >= GraphicsDebugView::Count) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 547,
+      "fingerprint": "ccc0ab6dcb2790a67b7deb29",
+      "example": "catch (const std::exception& exception)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 296,
+      "fingerprint": "ec9469050049292368018867",
+      "example": "if (!arg(1).empty() && !folders.contains(arg(1))) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 554,
+      "fingerprint": "ff694afabc3510e325842a52",
+      "example": "catch (...)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 370,
+      "fingerprint": "1e262cd7d110812f5726055a",
+      "example": "try",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 358,
+      "fingerprint": "33cd86c6864a62975ec7e23c",
+      "example": "throw std::runtime_error( + guid);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 220,
+      "fingerprint": "6981f66124201c6e6275841c",
+      "example": "if (length > size - pos) throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 580,
+      "fingerprint": "74a588657930426c1f8baa81",
+      "example": "throw std::runtime_error( );",
+      "count": 19
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 425,
+      "fingerprint": "76584ee60e64afa96b29aa8e",
+      "example": "throw std::runtime_error(string(error.getMessage()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 82,
+      "fingerprint": "77aca7b6bb72c41e97e0728c",
+      "example": "throw std::runtime_error( + utf8(path));",
+      "count": 3
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 433,
+      "fingerprint": "8dc7370bc6dec92b582d9297",
+      "example": "throw;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 93,
+      "fingerprint": "d6e55da75dcbd4b71d6a46ec",
+      "example": "throw std::runtime_error( + utf8(path) + + std::to_string(failure) +",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/assets.h",
+      "line": 430,
+      "fingerprint": "ff694afabc3510e325842a52",
+      "example": "catch (...)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 257,
+      "fingerprint": "1d786c76bc805916110a9bb9",
+      "example": "throw std::runtime_error( + name + +",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 967,
+      "fingerprint": "1e262cd7d110812f5726055a",
+      "example": "try",
+      "count": 2
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1239,
+      "fingerprint": "2205d6076a85bd220b603b85",
+      "example": "throw std::runtime_error(",
+      "count": 8
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 938,
+      "fingerprint": "2cd01deaf59d9376dac87dab",
+      "example": "else if (!assets.entries.contains(id)) throw std::runtime_error( + id + + utf8(file));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 676,
+      "fingerprint": "37437c2e799bd7489b212a60",
+      "example": "if (!fs::exists(compilerPath)) throw std::runtime_error( + tool + );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 766,
+      "fingerprint": "39d92eb4e7b6cc84951f7075",
+      "example": "try { writeText(fs::path(compilerOutput.wstring() + L ), compilerSignature); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1219,
+      "fingerprint": "4df680573bfaca042d011062",
+      "example": "throw std::runtime_error( +",
+      "count": 4
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 928,
+      "fingerprint": "5264b46e32dda019277728e2",
+      "example": "if (state[file] == 1) throw std::runtime_error( + utf8(file));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 674,
+      "fingerprint": "5630d66f226d95608b5800fd",
+      "example": "if (tool.empty()) throw std::runtime_error( + utf8(target));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 767,
+      "fingerprint": "698d205b39ef9df2faf6d1de",
+      "example": "catch (const std::exception& error) { log( , error.what()); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 894,
+      "fingerprint": "6d4fbde4bee6a6cdb31de947",
+      "example": "if (compiler || !compileQueue.empty()) throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 719,
+      "fingerprint": "6fdd89d05f2430f50e5fcbcb",
+      "example": "throw std::runtime_error( + utf8(compilerLogPath));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 217,
+      "fingerprint": "715b31f9720d44e8817307c9",
+      "example": "if (!preparedFolders.contains(parent)) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1199,
+      "fingerprint": "74a588657930426c1f8baa81",
+      "example": "throw std::runtime_error( );",
+      "count": 22
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 279,
+      "fingerprint": "76584ee60e64afa96b29aa8e",
+      "example": "throw std::runtime_error(string(error.getMessage()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 89,
+      "fingerprint": "77cc333536199b432084b3e5",
+      "example": "if (world.contains(reference) && saved == ) throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 756,
+      "fingerprint": "7999ceb573f620047eb2b65f",
+      "example": "throw std::runtime_error( + std::to_string(code) + + utf8(compilerSource) + );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 762,
+      "fingerprint": "7ae50b37bcb866eb6cf1c645",
+      "example": "throw std::runtime_error( + utf8(compilerSource) + );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 907,
+      "fingerprint": "7f80f3e62bd420cb23d34ccf",
+      "example": "throw std::runtime_error( + utf8(file.path()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 979,
+      "fingerprint": "8dc7370bc6dec92b582d9297",
+      "example": "throw;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 764,
+      "fingerprint": "9a9537fb0f39a4a6799b2ac2",
+      "example": "throw std::runtime_error( + utf8(compilerOutput));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 896,
+      "fingerprint": "a0f61a379cab2e61b41c1c3b",
+      "example": "if (!fs::exists(target)) throw std::runtime_error( + utf8(target));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 85,
+      "fingerprint": "aa287a8012a08274c3087a5e",
+      "example": "if (!reflect_detail::write(reference, value.c_str())) throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 487,
+      "fingerprint": "b97e1684821f5cded479da98",
+      "example": "if (description.empty()) throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 218,
+      "fingerprint": "bc5cfec01780942cf15d6a1c",
+      "example": "if (parent == id || depth++ >= preparedFolders.size()) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 247,
+      "fingerprint": "be972deb1b3ee3a5f248f0e7",
+      "example": "throw std::runtime_error( + name);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 950,
+      "fingerprint": "c2afe16ddde5c29be7572562",
+      "example": "if (tool.empty()) throw std::runtime_error( + utf8(file));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 909,
+      "fingerprint": "c2e2ec4ccd8efb1e2ac402e5",
+      "example": "if (!byGuid.emplace(canonical, file.path()).second) throw std::runtime_error( + utf8(file.path()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 973,
+      "fingerprint": "ccc0ab6dcb2790a67b7deb29",
+      "example": "catch (const std::exception& exception)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 376,
+      "fingerprint": "ce60a537a0f206258ad89493",
+      "example": "if (!target.empty() && target != && !ids.contains(target)) throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 235,
+      "fingerprint": "e1b929c85a8465061579c3e9",
+      "example": "if (!item.folder.empty() && !preparedFolders.contains(item.folder)) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 146,
+      "fingerprint": "ebbef93bc4a2285fc087422e",
+      "example": "if (path.empty()) throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 680,
+      "fingerprint": "ebede80f30de87979f5a037c",
+      "example": "throw std::runtime_error( + utf8(target));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 732,
+      "fingerprint": "edd76fab7bda367bb4998243",
+      "example": "throw std::runtime_error( + tool);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 209,
+      "fingerprint": "f8f9bbcaf3ba14e17461da40",
+      "example": "if (name == sourceProperties.end() || name->second.empty()) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 951,
+      "fingerprint": "fc8c03c8780bab39768e3abd",
+      "example": "if (!fs::exists(executable / (tool + ))) throw std::runtime_error( + tool + + utf8(file));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/editor.cpp",
+      "line": 121,
+      "fingerprint": "1e262cd7d110812f5726055a",
+      "example": "try",
+      "count": 3
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/editor.cpp",
+      "line": 61,
+      "fingerprint": "2205d6076a85bd220b603b85",
+      "example": "throw std::runtime_error(",
+      "count": 2
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/editor.cpp",
+      "line": 91,
+      "fingerprint": "74a588657930426c1f8baa81",
+      "example": "throw std::runtime_error( );",
+      "count": 5
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/editor.cpp",
+      "line": 132,
+      "fingerprint": "ccc0ab6dcb2790a67b7deb29",
+      "example": "catch (const std::exception& exception)",
+      "count": 3
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 53,
+      "fingerprint": "1e262cd7d110812f5726055a",
+      "example": "try",
+      "count": 3
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 606,
+      "fingerprint": "2205d6076a85bd220b603b85",
+      "example": "throw std::runtime_error(",
+      "count": 3
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 349,
+      "fingerprint": "74a588657930426c1f8baa81",
+      "example": "throw std::runtime_error( );",
+      "count": 3
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 450,
+      "fingerprint": "86b22db2495d7df944e5e458",
+      "example": "if (value.empty() || value.find_first_of( ) != std::string::npos) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 452,
+      "fingerprint": "a08fa9fe2725d70179ef7215",
+      "example": "if (!parent.empty() && !folders.contains(parent)) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 490,
+      "fingerprint": "c3d849ec8283fe25f1065bd0",
+      "example": "if (!folder.empty() && !folders.contains(folder)) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 454,
+      "fingerprint": "c4fb8962df0909dd3760b1db",
+      "example": "if (id != key && folder.parent == parent && folder.name == value) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 465,
+      "fingerprint": "c577ba8f3f4597014706c795",
+      "example": "if (parent == key) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 467,
+      "fingerprint": "caf5fc4855cb12a34aaf8ad2",
+      "example": "if (id != key && folder.parent == value && folder.name == after[key].name) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 477,
+      "fingerprint": "d47a61d39f2b50c49c942dab",
+      "example": "else { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 294,
+      "fingerprint": "edb82be3f3fdfa89684c1564",
+      "example": "throw std::runtime_error( + componentName + + fieldName);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 442,
+      "fingerprint": "edfb22113b9f8b5480b765ce",
+      "example": "if (action != && !folders.contains(key)) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 463,
+      "fingerprint": "f3c45873a78fe8c2dd8ced3c",
+      "example": "if (!value.empty() && !folders.contains(value)) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 58,
+      "fingerprint": "ff694afabc3510e325842a52",
+      "example": "catch (...)",
+      "count": 3
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/viewport.cpp",
+      "line": 337,
+      "fingerprint": "1e262cd7d110812f5726055a",
+      "example": "try",
+      "count": 2
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/src/viewport.cpp",
+      "line": 341,
+      "fingerprint": "ccc0ab6dcb2790a67b7deb29",
+      "example": "catch (const std::exception& exception)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 629,
+      "fingerprint": "107e5eeb3e4efde6d866d721",
+      "example": "try { fresh.save({}); } catch (const std::exception&) { rejected = true; }",
+      "count": 2
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 447,
+      "fingerprint": "1e262cd7d110812f5726055a",
+      "example": "try",
+      "count": 4
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 451,
+      "fingerprint": "4fcd19ac0afb161aa7414d9f",
+      "example": "catch (const std::runtime_error&)",
+      "count": 3
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 163,
+      "fingerprint": "5c27da3acb648679f55cbe98",
+      "example": "catch (const std::runtime_error&) { badSettings = true; }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 72,
+      "fingerprint": "74a588657930426c1f8baa81",
+      "example": "throw std::runtime_error( );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 311,
+      "fingerprint": "88808f008d99038d9a5a8465",
+      "example": "catch (const std::runtime_error&) { codeTargetRejected = true; }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 560,
+      "fingerprint": "8cfac3528e0cd48e16cc62ff",
+      "example": "catch (const std::runtime_error&) { failedCompile = true; }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 83,
+      "fingerprint": "a37e43f860a0764755bb8709",
+      "example": "throw std::runtime_error(message);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 691,
+      "fingerprint": "ccc0ab6dcb2790a67b7deb29",
+      "example": "catch (const std::exception& exception)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 559,
+      "fingerprint": "d9683b3fc3c69acbb74fc3df",
+      "example": "try { while (session.compiler) { Sleep(5); session.pollCompiler(); } }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 310,
+      "fingerprint": "df147c1f2fc68e4402ef3399",
+      "example": "try { session.property( , , reflect_detail::read(codeLight)); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-003",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 162,
+      "fingerprint": "e0483b6dc68bbeac93ef2021",
+      "example": "try { session.request({ , , , }); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "examples/helloworld/src/asset.h",
+      "line": 31,
+      "fingerprint": "0bb7ac139b717bfd62f4801d",
+      "example": "std::vector<Entry> entries;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "examples/helloworld/src/asset.h",
+      "line": 172,
+      "fingerprint": "1df255113e73a1bb6dee0fdd",
+      "example": "std::vector<frost::SceneDependency> dependencies;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "examples/helloworld/src/asset.h",
+      "line": 173,
+      "fingerprint": "a1a2ed9ccd0162664f23bfc1",
+      "example": "std::vector<frost::MaterialHandle> materials;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "examples/helloworld/src/asset.h",
+      "line": 174,
+      "fingerprint": "deef55360c29d73e7174fe86",
+      "example": "std::vector<frost::TextureHandle> textures;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "examples/helloworld/src/components.h",
+      "line": 12,
+      "fingerprint": "e99a1d59325079d194ee6f6d",
+      "example": "std::string name;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 256,
+      "fingerprint": "07c0f198422dde31f4f70c9a",
+      "example": "template <typename Ty> std::string read(const Ty& _value)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 52,
+      "fingerprint": "08e88b7cf4f3e6dba799613c",
+      "example": "std::string (*read)(const void*);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 328,
+      "fingerprint": "1c0cfb125acf21012d9b1597",
+      "example": "else if constexpr (std::is_same_v<Ty, std::string>)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 339,
+      "fingerprint": "290659e3bcb96d90601468e7",
+      "example": "const std::string text(_text);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 134,
+      "fingerprint": "4c96d460d094d71b5539f5e1",
+      "example": "static std::string read(Ty _value)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 251,
+      "fingerprint": "51cfaee1ac644cd1f8f59d8f",
+      "example": "static_assert(std::is_same_v<Ty, std::string>,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 284,
+      "fingerprint": "6c4ae6254eea7c9aa6f24321",
+      "example": "std::string result =",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 161,
+      "fingerprint": "6e11e7ed9bdecbddc04f4ae1",
+      "example": "return result.ec == std::errc{} ? std::string(bytes, result.ptr) : std::string{};",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 341,
+      "fingerprint": "c3d053d32218d3011fff6f99",
+      "example": "if (split == std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "include/frost/reflection.h",
+      "line": 157,
+      "fingerprint": "fb135dada5d72d7109fbad14",
+      "example": "template <typename Ty> std::string number(Ty _value)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/device/include/device/device.h",
+      "line": 398,
+      "fingerprint": "40a49a1de747e769f4f269fe",
+      "example": "std::string pendingText;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/device/include/device/device.h",
+      "line": 397,
+      "fingerprint": "750e70cb88d9debc1de7075d",
+      "example": "std::string text;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 244,
+      "fingerprint": "070a78341b099cb3ad5235ea",
+      "example": "return std::string( ) +",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 238,
+      "fingerprint": "1dd5364271cd454de741db9a",
+      "example": "std::string Session::request(const std::vector<std::string>& args)",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 178,
+      "fingerprint": "220bedbd6fdce1cf8f85aa7b",
+      "example": "std::string live, value, saved;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 86,
+      "fingerprint": "381cdf34b9abd20f7ef6bb5a",
+      "example": "std::string output =",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 304,
+      "fingerprint": "386a063fac2539ccf5a35786",
+      "example": "moveToFolder(std::find(selection.begin(), selection.end(), id) != selection.end() ? selection : std::vector<Id>{id}, arg(2));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 75,
+      "fingerprint": "50f5edc574d55c40e008b5a1",
+      "example": "std::string Session::state()",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 40,
+      "fingerprint": "59f5e2b825b50efda2744905",
+      "example": "std::string Session::nodes()",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 184,
+      "fingerprint": "5d04d1c3c97017ff09e0e1fa",
+      "example": "std::string authored = current;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 183,
+      "fingerprint": "6af033f29722fb360bae5999",
+      "example": "const std::string current = property.read(type->get(world, item.entity));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 46,
+      "fingerprint": "6bfc040bfe7ae88dd62f519a",
+      "example": "std::string result = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 242,
+      "fingerprint": "702ca5c3cf0e6aa253d4bb5f",
+      "example": "const auto arg = [&](size_t index) -> const std::string& { return args.at(index); };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 185,
+      "fingerprint": "795b4b0adbacd4fe68ca7915",
+      "example": "std::string baseline = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 310,
+      "fingerprint": "8956f0a41419e63cb33a6a7b",
+      "example": "const std::string text = arg(1) + + arg(2) + + arg(3);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 207,
+      "fingerprint": "8b62f7e73b6998bb01f678ad",
+      "example": "const auto euler = [](const std::string& text)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 229,
+      "fingerprint": "05ea5c0a0bb4176c1b998c46",
+      "example": "std::vector<Vec3> positions;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 353,
+      "fingerprint": "07b65fac6d15d8ef84ab3f97",
+      "example": "uint16_t load(const std::string& guid, uint32_t expected = 0)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 321,
+      "fingerprint": "132d679e2ada9b55c989149b",
+      "example": "const std::string key = guidText(header.guid);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 46,
+      "fingerprint": "135a454e973abf2698cabab4",
+      "example": "inline std::vector<uint8_t> readFile(const fs::path& path)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 379,
+      "fingerprint": "2e28b22889d8153a87e7e863",
+      "example": "std::vector<MaterialHandle> materials;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 147,
+      "fingerprint": "32d0c6cca3c460d21e039d90",
+      "example": "const std::string& value)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 164,
+      "fingerprint": "3ab52a9da365c2a264f60205",
+      "example": "if (split != std::string::npos &&",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 58,
+      "fingerprint": "4092a2695cb91f00d5b4cf4d",
+      "example": "std::vector<uint8_t> bytes(static_cast<size_t>(size));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 230,
+      "fingerprint": "4c6c2fb075a5704670db486e",
+      "example": "std::vector<uint32_t> indices;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 30,
+      "fingerprint": "4e1013fb7eea7bb6fb634ce4",
+      "example": "inline std::string guidText(Guid value)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 380,
+      "fingerprint": "5089b7f21a86bced8608d75c",
+      "example": "std::vector<TextureHandle> textures;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 500,
+      "fingerprint": "58b2416ba461882e81561f62",
+      "example": "std::vector<uint8_t> vertices(size_t(numVertices) * stride);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 149,
+      "fingerprint": "5a936f3acebade312081203e",
+      "example": "if (value.find_first_of( ) != std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 248,
+      "fingerprint": "66b6b0fb702c3469b69c7225",
+      "example": "std::unordered_map<std::string, Asset> entries;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 206,
+      "fingerprint": "67470f5bf87d9addf5f6ca83",
+      "example": "std::string text()",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 217,
+      "fingerprint": "73a1502be885d0508d2e8327",
+      "example": "std::string text32()",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 42,
+      "fingerprint": "77de628f940cb21eb421eb82",
+      "example": "inline std::string string(StringView value)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 107,
+      "fingerprint": "7bc592bf23860a58a2fa8473",
+      "example": "inline std::vector<std::string> words(const std::string& text)",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 146,
+      "fingerprint": "7f8333b4b026930f819fa96d",
+      "example": "inline std::string replaceProperty(const std::string& text, const std::string& key,",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 154,
+      "fingerprint": "84f3d5b9999078627e253090",
+      "example": "std::string output, line, section;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 123,
+      "fingerprint": "8658bd60ad48303ee3a2fd96",
+      "example": "std::string line, section;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 66,
+      "fingerprint": "892f07e258a2f06c10d4c96b",
+      "example": "inline std::string readText(const fs::path& path)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 100,
+      "fingerprint": "8951e4bd900b5e114f4bd726",
+      "example": "inline std::string trim(std::string text)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 436,
+      "fingerprint": "89ab37c93021717ba538ea4b",
+      "example": "std::vector<PickSection>& geometry(MeshHandle handle)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 110,
+      "fingerprint": "8fc0972a376badf101bb366f",
+      "example": "std::vector<std::string> result;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 381,
+      "fingerprint": "95343e884659b18593e55432",
+      "example": "std::vector<SceneDependency> dependencies;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 158,
+      "fingerprint": "9bdf2dff457a99a0b219ef82",
+      "example": "const std::string clean = trim(line);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 25,
+      "fingerprint": "ab1a8dd13627b7845c4619aa",
+      "example": "inline std::string utf8(const fs::path& path)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 71,
+      "fingerprint": "b979fc24ea18b2e8056fc473",
+      "example": "inline void writeFile(const fs::path& path, const std::vector<uint8_t>& bytes)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 111,
+      "fingerprint": "bbd795680f48cb9be01a8438",
+      "example": "std::string word;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 121,
+      "fingerprint": "bce35f401340c517215c6d9e",
+      "example": "std::map<std::string, std::string> result;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 137,
+      "fingerprint": "c3d053d32218d3011fff6f99",
+      "example": "if (split == std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 24,
+      "fingerprint": "cdc100eaeb10abcee869db3a",
+      "example": "namespace fs = std::filesystem;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 458,
+      "fingerprint": "dc98afd487a4c7aafd191a49",
+      "example": "std::vector<PickSection> geometry;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 119,
+      "fingerprint": "ddeff43780340508be2a08da",
+      "example": "inline std::map<std::string, std::string> properties(const std::string& text)",
+      "count": 4
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 103,
+      "fingerprint": "e348b336adf770d179595406",
+      "example": "return first == std::string::npos",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 524,
+      "fingerprint": "ea54593236a4cc93d6b69d43",
+      "example": "std::vector<uint8_t> indices(size_t(numIndices) * indexSize);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 96,
+      "fingerprint": "eb8646bcfaad103c608d29f4",
+      "example": "inline void writeText(const fs::path& path, const std::string& text)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 221,
+      "fingerprint": "f195a29edd42a9f7117936b0",
+      "example": "std::string value(reinterpret_cast<const char*>(data + pos), length);",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/assets.h",
+      "line": 249,
+      "fingerprint": "fdd4d609e1aa7ec7fae2ff94",
+      "example": "std::set<uint16_t> pinnedMeshes;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 823,
+      "fingerprint": "04089452885fb6a145d10872",
+      "example": "const std::string name = utf8(file.path().filename()), lower = browserLower(name), extension = browserLower(file.path().extension().string()",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 224,
+      "fingerprint": "05d3c0a09dd1df3526ee13bb",
+      "example": "std::string key, name, parent, folder;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 215,
+      "fingerprint": "079565d31e95decc3f80c111",
+      "example": "for (std::string parent = folder.parent; !parent.empty(); parent = preparedFolders.at(parent).parent)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 182,
+      "fingerprint": "085e1fd835dd6afe208d2f7f",
+      "example": "const std::string data = serialize(ids, guidText(generateGuid()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 596,
+      "fingerprint": "0bf0870fb2cc1e9787ff78a4",
+      "example": "void Session::log(const std::string& level, const std::string& message)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 441,
+      "fingerprint": "0e3e0b9fa244ab344b802a5c",
+      "example": "std::string Session::assetGuid(const fs::path& path)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 45,
+      "fingerprint": "0eb86672b161fabbedfeb342",
+      "example": "std::set<Id> included;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 201,
+      "fingerprint": "0eeadd1b1a107d5d61042e09",
+      "example": "std::map<std::string, SceneFolder> preparedFolders;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1025,
+      "fingerprint": "122b514b3ea6e4906937a40b",
+      "example": "void Session::editAsset(const fs::path& path, const std::string& key, const std::string& value)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1212,
+      "fingerprint": "147d45e73b8ac2fda4c657df",
+      "example": "if (!item.hidden && value.find(guid) != std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 506,
+      "fingerprint": "14d9882d246e840292759217",
+      "example": "std::vector<Id> added;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 190,
+      "fingerprint": "1500c616e7563e69d6c0691c",
+      "example": "const std::string text = readText(path);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 465,
+      "fingerprint": "156437b9922f3e7a1002b32c",
+      "example": "std::set<Id> old;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 100,
+      "fingerprint": "164a9cab5725edc15c490c12",
+      "example": "std::set<std::string> usedFolders;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 331,
+      "fingerprint": "1c4b7c6521f7d0200997dd47",
+      "example": "std::vector<Id> old;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 959,
+      "fingerprint": "1c871196b59c77cd2e670911",
+      "example": "log( , std::string(rebuild ? : ) + utf8(target) + + std::to_string(compileTotal) + + std::to_string(skipped) + );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 703,
+      "fingerprint": "1d7665ec0a33390b0890e44d",
+      "example": "std::wstring command = argument(compilerPath) + L + argument(compilerInput) + L + argument(compilerTemporary);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 923,
+      "fingerprint": "1d7d90dd602997dba2660c3c",
+      "example": "std::vector<fs::path> ordered;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 225,
+      "fingerprint": "1db1ffe3e3fc6a9ac4a528cd",
+      "example": "std::vector<Value> values;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 900,
+      "fingerprint": "22a96dd5438616f238077462",
+      "example": "std::map<std::string, fs::path> byGuid;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 531,
+      "fingerprint": "2319cf5c5cc308719710b695",
+      "example": "static std::wstring argument(const fs::path& path)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 925,
+      "fingerprint": "272eecbad3fbb241d358677b",
+      "example": "std::function<void(const fs::path&)> visit = [&](const fs::path& file)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1077,
+      "fingerprint": "280d6506916440ce542306dc",
+      "example": "std::vector<std::pair<fs::path, std::shared_ptr<std::vector<uint8_t>>>> files;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1090,
+      "fingerprint": "2c9136a457b769ea4f98597c",
+      "example": "std::string extension = sourcePath.extension().string();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 942,
+      "fingerprint": "37730aea04f9087e2d3907cd",
+      "example": "const std::string type = sourceType(file, data), tool = compilerName(type);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 36,
+      "fingerprint": "38978a3dc805fc50863f1c8c",
+      "example": "const std::string extension = fs::u8path(data.at( )).extension().string();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1226,
+      "fingerprint": "38d7cac4b4775e551b88407c",
+      "example": "? std::make_shared<std::vector<uint8_t>>(readFile(compiled))",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 883,
+      "fingerprint": "38e1be0a447848fa29b94f28",
+      "example": "const std::string name = tokens.empty() ? entry.name : utf8(entry.path.lexically_relative(directory));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 814,
+      "fingerprint": "3c5316cf2f54bce0fd5c166e",
+      "example": "std::set<fs::path> visited;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 311,
+      "fingerprint": "3cc95f8ea092ec137e218f3e",
+      "example": "std::map<std::string, std::string> folderIds;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1040,
+      "fingerprint": "3e62208468563af76e393fc1",
+      "example": "void Session::fileOperation(const std::string& action, const std::vector<std::string>& args)",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 799,
+      "fingerprint": "448679545223740a526dc736",
+      "example": "static std::string browserLower(std::string text)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 227,
+      "fingerprint": "459b6a6f08cf2746cffc7fd2",
+      "example": "std::map<std::string, Fields> references;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 47,
+      "fingerprint": "4849b6d307cfa720df51ff86",
+      "example": "std::string output = + guid + ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 533,
+      "fingerprint": "4890064123f54827d25600a9",
+      "example": "std::wstring result = L ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 899,
+      "fingerprint": "53e7e43e19ac8a0c43a4fa63",
+      "example": "std::map<fs::path, Fields> descriptions;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 829,
+      "fingerprint": "58ad4fcdc7acbdb9bf731996",
+      "example": "std::string type = folder ? : sourceType(file.path(), data), guid = data.contains( ) ? data.at( ) : ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 79,
+      "fingerprint": "5a936f3acebade312081203e",
+      "example": "if (value.find_first_of( ) != std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 581,
+      "fingerprint": "5cc5059136bc750b68fc5e06",
+      "example": "std::string Session::sourceSignature(const fs::path& path) const",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 267,
+      "fingerprint": "5d3fbcae8644c56dd1f438f2",
+      "example": "std::vector<MaterialHandle> overrides;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 913,
+      "fingerprint": "614331a1d8678b05826cacbe",
+      "example": "std::vector<fs::path> roots;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 61,
+      "fingerprint": "65089321ac8aa998998105fc",
+      "example": "const std::string prefix = + item.key;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 922,
+      "fingerprint": "6bbe8d81a1f11afc560fc88b",
+      "example": "std::map<fs::path, int> state;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 673,
+      "fingerprint": "6ff5262cb4ab718647122374",
+      "example": "const std::string tool = compilerName(sourceType(target, data));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 43,
+      "fingerprint": "74a4ad7ffed7ddc7179502c3",
+      "example": "std::string Session::serialize(const std::vector<Id>& ids, const std::string& guid) const",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1222,
+      "fingerprint": "75b448ac6e9eeb6f006c3190",
+      "example": "const auto bytes = std::make_shared<std::vector<uint8_t>>(readFile(target));",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 877,
+      "fingerprint": "77dea92af4a0ac8427cab2d7",
+      "example": "match &= prefix ? entry.lowerName.starts_with(token) : entry.lowerName.find(token) != std::string::npos;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 655,
+      "fingerprint": "789e1e2781f8ec63135ad787",
+      "example": "static std::string compilerName(const std::string& type)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 200,
+      "fingerprint": "7ed8505d2b7c0f767bbd6266",
+      "example": "std::map<std::string, Id> ids;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 599,
+      "fingerprint": "7f6ca8f231e9c679d649e4dd",
+      "example": "std::string text = message.substr(0, 16384);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 405,
+      "fingerprint": "87bbfbea0e32cda499e7f91e",
+      "example": "std::vector<Id> ids;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 610,
+      "fingerprint": "8c75d93b766f9b95539655e3",
+      "example": "std::string result = + std::to_string(nextLogId - 1) + ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 297,
+      "fingerprint": "9552d9b862a79fc3c311aaf3",
+      "example": "std::string current = item.parent;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 229,
+      "fingerprint": "9fa53a8199c532bd570d66d5",
+      "example": "std::vector<Prepared> prepared;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 226,
+      "fingerprint": "a866b8eab7a48b1c8ace6d4e",
+      "example": "std::map<std::string, Fields> authored;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 908,
+      "fingerprint": "a8f4ccf503736c0a63b1e26f",
+      "example": "const std::string canonical = guidText(guid);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1089,
+      "fingerprint": "aa1f3f6ccbe923574c7d817d",
+      "example": "{destination, std::make_shared<std::vector<uint8_t>>(readFile(sourcePath))});",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 983,
+      "fingerprint": "ab4966a335a1dddc3191a762",
+      "example": "std::string Session::assetProperties(const fs::path& path)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 198,
+      "fingerprint": "ac4d6516f0eb5247318409cb",
+      "example": "if (std::set<std::string>(keys.begin(), keys.end()).size() != keys.size())",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 583,
+      "fingerprint": "af52b53b10249f6411ea7cb7",
+      "example": "const std::string text = documents.contains(path) ? documents.at(path).text : readText(path);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1218,
+      "fingerprint": "ba038f107f732e629932aed4",
+      "example": "if (readText(file.path()).find(guid) != std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 458,
+      "fingerprint": "bbe77690772561eb9ee58c93",
+      "example": "const std::string guid = assetGuid(path);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 11,
+      "fingerprint": "bcc57ac538abe6d8f391fd20",
+      "example": "static std::string typeName(uint32_t type)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1108,
+      "fingerprint": "c0d6e74833fbbb3b168db7a8",
+      "example": "const std::string data = + guidText(generateGuid()) +",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 586,
+      "fingerprint": "c1b0966064272388bb661d0a",
+      "example": "std::string result = std::to_string(hash);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 812,
+      "fingerprint": "cb5f74a0eca03ebb030b9d61",
+      "example": "std::map<fs::path, const Asset*> binaries;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 1112,
+      "fingerprint": "cbb671bc2031f7f86d6b3b93",
+      "example": "files.push_back({description, std::make_shared<std::vector<uint8_t>>(",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 804,
+      "fingerprint": "cf381e47bfc924e8ea67b60c",
+      "example": "std::string Session::browse(const fs::path& path, const std::string& search)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 106,
+      "fingerprint": "d0231f0de1dedae25a494a2f",
+      "example": "for (std::string folder = item.folder; !folder.empty(); folder = folders.at(folder).parent) { usedFolders.insert(folder); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 986,
+      "fingerprint": "d3cd778bb1032ea2c29d26d0",
+      "example": "std::string output = ;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 27,
+      "fingerprint": "d67591d7748a72125c77be97",
+      "example": "std::string value = it->second;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 23,
+      "fingerprint": "dc424d9d8e5e7077e98e9c2c",
+      "example": "static std::string sourceType(const fs::path& path, const Fields& data)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 239,
+      "fingerprint": "e33f7039cdb54419b43cf709",
+      "example": "const std::string prefix = + key;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 81,
+      "fingerprint": "e4fa306a0929cd57f684d4a1",
+      "example": "std::string saved = value;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 205,
+      "fingerprint": "ebdddd34d103dc813c45f842",
+      "example": "if (key.empty() || key.find_first_of( ) != std::string::npos || preparedFolders.contains(key))",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 608,
+      "fingerprint": "ef91b8340570299640fb6061",
+      "example": "std::string Session::logs(uint64_t after) const",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 637,
+      "fingerprint": "f6c030da41c60d52f8673ac9",
+      "example": "while ((end = compilerLogPartial.find_first_of( , begin)) != std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 536,
+      "fingerprint": "051a7f6728cf9d315dfdcda9",
+      "example": "std::map<Id, Id> copies;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 150,
+      "fingerprint": "0cbb4a7b186341ac31fd72b6",
+      "example": "std::vector<Captured> Session::capture(const std::vector<Id>& ids)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 266,
+      "fingerprint": "10ceb14306f958932bff6850",
+      "example": "void Session::property(const std::string& componentName, const std::string& fieldName,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 488,
+      "fingerprint": "156e52f1a4ea2b7d8bd82212",
+      "example": "void Session::moveToFolder(const std::vector<Id>& ids, const std::string& folder)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 713,
+      "fingerprint": "165ff1398b013cfbf48f2b1d",
+      "example": "std::vector<Entity> runtimeEntities;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 410,
+      "fingerprint": "18b61e10fe5e27d3269e2e70",
+      "example": "std::set<Id> ids(roots.begin(), roots.end());",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 152,
+      "fingerprint": "22740ebc7aa3eae562ab963e",
+      "example": "std::vector<Captured> result;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 97,
+      "fingerprint": "2779fa2b87a17c04638b127b",
+      "example": "fs::path Session::writable(const std::string& path) const",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 491,
+      "fingerprint": "2d36a6ab0640041baa036776",
+      "example": "std::map<Id, std::string> before;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 345,
+      "fingerprint": "2e1f8820dbf33d33c9aebc53",
+      "example": "void Session::component(const std::string& name, bool add)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 267,
+      "fingerprint": "32d0c6cca3c460d21e039d90",
+      "example": "const std::string& value)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 628,
+      "fingerprint": "38f9eccb4c922049b9baad78",
+      "example": "name.find_first_of( ) != std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 600,
+      "fingerprint": "3d972d03c44394cbc93e5468",
+      "example": "std::map<Id, Id> previous;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 625,
+      "fingerprint": "49e5e070d435252c2f1d352e",
+      "example": "void Session::rename(const std::string& name)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 478,
+      "fingerprint": "4bf38d08321b36a6dd080527",
+      "example": "const auto apply = [this](const auto& data, const auto& assignments, const std::string& selected)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 303,
+      "fingerprint": "5644e37986268b9512753ca0",
+      "example": "const std::string next = property->read(check.data.get()),",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 421,
+      "fingerprint": "5c295afb7297c61bff6e6d5a",
+      "example": "void Session::hide(const std::vector<Id>& ids)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 405,
+      "fingerprint": "605b2733fe168cc56a1fe5aa",
+      "example": "execute({std::string(add ? : ) + name, forward, backward},",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 701,
+      "fingerprint": "629339d42ff54192298633fc",
+      "example": "std::map<Id, bool> hidden;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 285,
+      "fingerprint": "70a86797fe6d882e933f95f7",
+      "example": "std::vector<Edit> edits;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 450,
+      "fingerprint": "86b22db2495d7df944e5e458",
+      "example": "if (value.empty() || value.find_first_of( ) != std::string::npos) { throw std::runtime_error( ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 676,
+      "fingerprint": "87bbfbea0e32cda499e7f91e",
+      "example": "std::vector<Id> ids;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 632,
+      "fingerprint": "949fcbd728ca9f9429b9efc4",
+      "example": "auto apply = [this, id](const std::string& value)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 166,
+      "fingerprint": "970a2fc0e7f5bcf9488b6eb0",
+      "example": "void Session::restore(const std::vector<Captured>& values)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 440,
+      "fingerprint": "a1f4deb85f1e7155fac66b4f",
+      "example": "std::string Session::editFolder(const std::string& action, const std::string& key, const std::string& value)",
+      "count": 4
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 351,
+      "fingerprint": "aceb9b1b3d2cc0e5da443a61",
+      "example": "std::map<Id, Value> previous;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 446,
+      "fingerprint": "b0a7138b8685b591e3d1e37c",
+      "example": "const std::string oldSelection = selectedFolder;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 598,
+      "fingerprint": "b1861ba9369cf14e865f01a2",
+      "example": "void Session::reparent(const std::vector<Id>& ids, Id parent)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 537,
+      "fingerprint": "bb08782d95e34389b2c9eb4a",
+      "example": "std::map<Entity, Entity, bool (*)(Entity, Entity)> entities(",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 445,
+      "fingerprint": "bed79265597564dde06931b0",
+      "example": "std::map<Id, std::string> previous, next;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 447,
+      "fingerprint": "c5a11d09b38a90933554c5bd",
+      "example": "std::string selection = key, label;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 408,
+      "fingerprint": "c670740311953ea3f24f57f6",
+      "example": "std::vector<Id> Session::descendants(const std::vector<Id>& roots) const",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 282,
+      "fingerprint": "d4ae2260cbfc32ee9e2de37a",
+      "example": "std::string authored, value;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 451,
+      "fingerprint": "d4b29964406b0f8bc5d808f7",
+      "example": "const std::string parent = action == ? key : folders.at(key).parent;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 308,
+      "fingerprint": "d6ef775c45ee6e57a2466257",
+      "example": "std::optional<std::string> materials;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 108,
+      "fingerprint": "ebb0edbfbf2cbbad9f56632c",
+      "example": "fs::path Session::readable(const std::string& path) const",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 352,
+      "fingerprint": "f07d2b2fbc01a2194248ae99",
+      "example": "std::map<Id, Fields> authored;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 464,
+      "fingerprint": "f08c88c774b4274b0fb9a527",
+      "example": "for (std::string parent = value; !parent.empty(); parent = folders.at(parent).parent)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 99,
+      "fingerprint": "02405b87f27805d05b7605de",
+      "example": "std::vector<Captured> playSnapshot;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 31,
+      "fingerprint": "11047d24838bad0fc3d7576c",
+      "example": "std::map<std::string, Fields> saved;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 153,
+      "fingerprint": "1562e5ffb748d4a5e2a3f67e",
+      "example": "void moveToFolder(const std::vector<Id>& ids, const std::string& folder);",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 152,
+      "fingerprint": "1598756b3798b023b19c050f",
+      "example": "std::string editFolder(const std::string& action, const std::string& key, const std::string& value);",
+      "count": 4
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 89,
+      "fingerprint": "18bbf96913cd7c66f629d4a4",
+      "example": "std::map<std::string, SceneFolder> folders;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 54,
+      "fingerprint": "1ae409ec27f7de9a2b2682ea",
+      "example": "std::function<void()> redo, undo;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 49,
+      "fingerprint": "1db1ffe3e3fc6a9ac4a528cd",
+      "example": "std::vector<Value> values;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 185,
+      "fingerprint": "20ffafcb4f5823edccb574b4",
+      "example": "std::string assetProperties(const fs::path& path);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 86,
+      "fingerprint": "21f7c8b75b4261965a72d979",
+      "example": "std::map<Id, Record> records;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 111,
+      "fingerprint": "27eba8825a2e96b494bba8ba",
+      "example": "std::string compilerLogPartial;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 87,
+      "fingerprint": "2db13ee755980add353d5c2f",
+      "example": "std::unordered_map<uint64_t, Id> entityIds;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 184,
+      "fingerprint": "3120f405987c008d8c3a0d6d",
+      "example": "std::string browse(const fs::path& path, const std::string& search);",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 183,
+      "fingerprint": "37cd7cd82d64b69b6112533b",
+      "example": "std::string state();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 101,
+      "fingerprint": "39fc6a852c1ba0b805963922",
+      "example": "std::vector<Value> playResources;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 186,
+      "fingerprint": "43c592a5a53b97c5bc77bcca",
+      "example": "void editAsset(const fs::path& path, const std::string& key, const std::string& value);",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 140,
+      "fingerprint": "45b30406a48a23469233c686",
+      "example": "std::vector<Captured> capture(const std::vector<Id>& ids);",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 149,
+      "fingerprint": "46e76ce74684300b4b958f46",
+      "example": "void component(const std::string& name, bool add);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 90,
+      "fingerprint": "4817573e540e72c60f448ba0",
+      "example": "std::string selectedFolder;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 104,
+      "fingerprint": "4db81c7b87a634e8fce82817",
+      "example": "std::string sceneGuid, response, status = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 59,
+      "fingerprint": "4f9c7710afea958cc15cf8b0",
+      "example": "std::string text, saved;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 180,
+      "fingerprint": "56be10eef425480b9fef00e9",
+      "example": "std::string nodes();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 40,
+      "fingerprint": "58d711102bbcaa6f2bcde9d3",
+      "example": "std::shared_ptr<void> data;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 151,
+      "fingerprint": "5c3e6b36b2faa3851c69f701",
+      "example": "std::vector<Id> descendants(const std::vector<Id>& roots) const;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 141,
+      "fingerprint": "5c6eb9090595639a67817ffc",
+      "example": "void restore(const std::vector<Captured>& values);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 126,
+      "fingerprint": "5e7037cb0c3fef87e71988f1",
+      "example": "std::vector<std::function<void()>> compileQueue;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 188,
+      "fingerprint": "6704f092a45fb41b1d4a1de6",
+      "example": "std::string request(const std::vector<std::string>& args);",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 22,
+      "fingerprint": "6dfdbff837e41cea98bb9a5e",
+      "example": "using Fields = std::map<std::string, std::string>;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 179,
+      "fingerprint": "70ad0302f0e41f78187bc428",
+      "example": "std::string sourceSignature(const fs::path& path) const;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 98,
+      "fingerprint": "733270bccf95c99af565d5de",
+      "example": "std::string hierarchyJson = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 207,
+      "fingerprint": "76e98607a42dcf4aeeef45d4",
+      "example": "inline const ReflectType* findSceneReflectType(const std::string& name)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 147,
+      "fingerprint": "83aa1f5100879ddd7ab1a572",
+      "example": "void property(const std::string& component, const std::string& field,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 109,
+      "fingerprint": "869e1b0d40b8f6bf84adcaa9",
+      "example": "std::deque<LogEntry> outputLog;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 123,
+      "fingerprint": "8b4ee97c2c22e1e3e29a768f",
+      "example": "std::map<Id, Fields> dragAuthored;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 163,
+      "fingerprint": "93ed1bff934c1d11915b880b",
+      "example": "std::string serialize(const std::vector<Id>& ids, const std::string& guid) const;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 88,
+      "fingerprint": "947fff370b31e1621279d789",
+      "example": "std::vector<Id> selection;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 157,
+      "fingerprint": "94e7b21c5b2bf4da851f3e13",
+      "example": "void reparent(const std::vector<Id>& ids, Id parent);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 172,
+      "fingerprint": "9670c15ff81088fb275ffb5a",
+      "example": "void log(const std::string& level, const std::string& message);",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 75,
+      "fingerprint": "9baf8da62e8500455acc1422",
+      "example": "std::vector<LineVertex> lines;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 187,
+      "fingerprint": "9e052290887811b2b51bc9d7",
+      "example": "void fileOperation(const std::string& action, const std::vector<std::string>& args);",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 150,
+      "fingerprint": "9e40e7bd56a0868337791763",
+      "example": "void hide(const std::vector<Id>& ids);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 131,
+      "fingerprint": "a6add9141c79a2c548a4a151",
+      "example": "fs::path readable(const std::string& path) const;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 30,
+      "fingerprint": "a866b8eab7a48b1c8ace6d4e",
+      "example": "std::map<std::string, Fields> authored;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 100,
+      "fingerprint": "afc63fc51c292a55607ad661",
+      "example": "std::unordered_set<uint64_t> playEntities;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 216,
+      "fingerprint": "b31d6c348b107c66caa3c405",
+      "example": "inline const ReflectField* field(const ReflectType* type, const std::string& name)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 130,
+      "fingerprint": "b6f7ee7d64b74dd7bf9c65ed",
+      "example": "fs::path writable(const std::string& path) const;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 93,
+      "fingerprint": "c424c6620b5394c1f106a8e0",
+      "example": "struct BrowserEntry { fs::path path; std::string name, lowerName, type, guid; bool directory; bool stale = false; };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 35,
+      "fingerprint": "c48d7ebe402abc7363678505",
+      "example": "std::string name, parent;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 91,
+      "fingerprint": "c4e60f25e4eba820665be78f",
+      "example": "std::vector<Change> history;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 27,
+      "fingerprint": "c5643839bfd48d35c93b405c",
+      "example": "std::string key, name, folder;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 94,
+      "fingerprint": "c82e3451554667af8a3427f0",
+      "example": "std::vector<BrowserEntry> browserEntries;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 112,
+      "fingerprint": "cfff295991c305ba1589f57a",
+      "example": "std::string compilerSignature;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 127,
+      "fingerprint": "d00453a7ac9e6c832d082f50",
+      "example": "std::vector<std::vector<std::string>> pendingCommands;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 92,
+      "fingerprint": "d9fa9e0a635694c1029c9e88",
+      "example": "std::map<fs::path, SourceDocument> documents;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 158,
+      "fingerprint": "db20b7aea986d2e0436e6c0a",
+      "example": "void rename(const std::string& name);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 122,
+      "fingerprint": "dc94e2b9b731496ec9756727",
+      "example": "std::map<Id, TransformComponent> dragBefore;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 53,
+      "fingerprint": "e99a1d59325079d194ee6f6d",
+      "example": "std::string name;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 181,
+      "fingerprint": "ecf0e0bb8e78d4a9048a5c61",
+      "example": "std::string assetGuid(const fs::path& path);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 108,
+      "fingerprint": "ed83a2987a7c874b4c83a7b0",
+      "example": "struct LogEntry { uint64_t id; std::string level, message; };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 148,
+      "fingerprint": "f055b3817cbc0c021c2dcf47",
+      "example": "const std::string& value);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/session.h",
+      "line": 173,
+      "fingerprint": "f5cae84dd23c4c47aebc633a",
+      "example": "std::string logs(uint64_t after) const;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/viewport.cpp",
+      "line": 684,
+      "fingerprint": "72db185d4bb7f60af350382b",
+      "example": "std::map<Id, TransformComponent> after;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/wire.h",
+      "line": 84,
+      "fingerprint": "0d32ca12ef1b2fa80a8432a6",
+      "example": "inline std::vector<std::string> arguments(const char* request)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/wire.h",
+      "line": 92,
+      "fingerprint": "261b72c780fa333f0f31be66",
+      "example": "if (end == std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/wire.h",
+      "line": 22,
+      "fingerprint": "3940ad2df02c4d80a110743c",
+      "example": "inline std::string quote(const std::string& text)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/wire.h",
+      "line": 24,
+      "fingerprint": "6bfc040bfe7ae88dd62f519a",
+      "example": "std::string result = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/wire.h",
+      "line": 87,
+      "fingerprint": "70e19fb304290b045fbaf895",
+      "example": "std::string text(request);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/wire.h",
+      "line": 59,
+      "fingerprint": "79e54912633050578df83ad3",
+      "example": "inline std::string unescape(const std::string& text)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/wire.h",
+      "line": 86,
+      "fingerprint": "8fc0972a376badf101bb366f",
+      "example": "std::vector<std::string> result;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/src/wire.h",
+      "line": 68,
+      "fingerprint": "b4105bb810f877ac91ac3495",
+      "example": "std::string result;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 564,
+      "fingerprint": "082f0d916d3bfeef8798c5e3",
+      "example": "check(session.logs(logCursor).find( ) != std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 173,
+      "fingerprint": "141997050023d88670b9f81d",
+      "example": "check(session.browse(root / , ).find( ) == std::string::npos,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 21,
+      "fingerprint": "178b2e514c62d9596eb6d88d",
+      "example": "std::string label = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 151,
+      "fingerprint": "3a167366695f53a09f1faed4",
+      "example": "browserRoot.find( ) != std::string::npos &&",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 536,
+      "fingerprint": "3a384b957bc1e6e3f917eabb",
+      "example": "check(session.browse(cookFolder, ).find( ) != std::string::npos,",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 544,
+      "fingerprint": "43ac26e651568071dcb1ca14",
+      "example": "check(session.request({ }).find( ) != std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 370,
+      "fingerprint": "4c3283c86b272428d242a24a",
+      "example": "check(text.find( ) != std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 524,
+      "fingerprint": "69849e7e902745a7f33e4aa0",
+      "example": "check(compilerOutput.find( ) != std::string::npos && compilerOutput.find( ) != std::string::npos &&",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 78,
+      "fingerprint": "6f8f863c1379ded95143f944",
+      "example": "const std::string project = utf8(root);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 354,
+      "fingerprint": "809ebff839bcd6c113160dd2",
+      "example": "check(session.browse(root / , ).find( ) != std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 356,
+      "fingerprint": "92cad54a21ba902be6246f92",
+      "example": "check(session.browse(root, ).find( ) != std::string::npos,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 527,
+      "fingerprint": "973625efb7d97ecb1d3ffaea",
+      "example": "check(session.request({ , std::to_string(session.nextLogId - 1)}).find( ) != std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 107,
+      "fingerprint": "a3d46776ff77071ce8257ca2",
+      "example": "const std::string duplicate = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 123,
+      "fingerprint": "b0f851998efe03b9c5ad14ad",
+      "example": "check(session.scene.empty() && !session.dirty() && session.state().find( ) != std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 295,
+      "fingerprint": "bc940e272bc908a457515730",
+      "example": "std::vector<uint8_t> image(18 + 16, 0);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 152,
+      "fingerprint": "be23e15c3c2964371d3e8969",
+      "example": "browserRoot.find( ) == std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 656,
+      "fingerprint": "c03a744d8badd7088091c96e",
+      "example": "const bool verifyOutput = argc == 4 && std::string(argv[3]) == ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 368,
+      "fingerprint": "c6aa83923207029545dfe13f",
+      "example": "text.find( ) == std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 150,
+      "fingerprint": "d2e34e63d177db6b584d1021",
+      "example": "check(browserRoot.find( ) != std::string::npos &&",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 171,
+      "fingerprint": "d3c639ec01fdb5171e7924f6",
+      "example": "check(meshFilter.find( ) != std::string::npos && meshFilter.find( ) == std::string::npos,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 525,
+      "fingerprint": "e9dd4cb9e7324f27fcf79b69",
+      "example": "compilerOutput.find( ) != std::string::npos && compilerOutput.find( ) != std::string::npos,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 189,
+      "fingerprint": "ecc06466cc78abb13938ca8d",
+      "example": "check(world.get<TestComponent>(camera)->label.find( ) != std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 465,
+      "fingerprint": "ef630eeda77a11c558650018",
+      "example": "const std::string triangle = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 179,
+      "fingerprint": "f16e389ac305514592c0526d",
+      "example": "check(session.browse(root, ).find( ) == std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 280,
+      "fingerprint": "f8a71951ea86b5e67951d27c",
+      "example": "check(!session.record(temporary) && session.state().find( ) == std::string::npos,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tests/editor.cpp",
+      "line": 367,
+      "fingerprint": "feaed5fd0ce67472c90d02a3",
+      "example": "check(text.find( ) != std::string::npos &&",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 83,
+      "fingerprint": "109efe3d353b912382711960",
+      "example": "const std::string key = _source + + _materials;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 81,
+      "fingerprint": "1b52c09b1dd1893f7324047c",
+      "example": "static std::unordered_map<std::string, fs::path> meshes;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 199,
+      "fingerprint": "3154f664964d59b543f0b91b",
+      "example": "const auto retired = [&](const std::string& name) {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 63,
+      "fingerprint": "360b959365f1d8d8c8c8c3f2",
+      "example": "static std::string stringValue(StringView text)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 116,
+      "fingerprint": "4092a2695cb91f00d5b4cf4d",
+      "example": "std::vector<uint8_t> bytes(static_cast<size_t>(size));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 22,
+      "fingerprint": "42d8d8f93ad657576a017923",
+      "example": "static std::vector<std::string> words(StringView _text)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 77,
+      "fingerprint": "438c3a1d84f6177d8b1e7a0b",
+      "example": "static std::string meshVariant(const std::filesystem::path& _runtime,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 216,
+      "fingerprint": "48b6487f49572961e90550b1",
+      "example": "const std::string materials = stringValue(settings.get((prefix + ).c_str()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 213,
+      "fingerprint": "5a5e3a504349ae570a5fd01a",
+      "example": "std::string value = stringValue(settings.get((prefix + + name).c_str()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 68,
+      "fingerprint": "86eb1102c0195ec3c64b5d20",
+      "example": "static bool writeText(WriterI& writer, const std::string& text, bool wide, Error& error)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 35,
+      "fingerprint": "88271f1ea46c88d0db9a06ef",
+      "example": "static uint32_t entityIndex(const std::vector<std::string>& _entities, StringView _name)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 189,
+      "fingerprint": "8cebd2bfd60563b4a5ff95aa",
+      "example": "const std::string& prefix, const Settings& settings, std::vector<AssetDependency>& dependencies,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 24,
+      "fingerprint": "8fc0972a376badf101bb366f",
+      "example": "std::vector<std::string> result;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 288,
+      "fingerprint": "96a3e89c9d1d741602961670",
+      "example": "std::vector<AssetDependency> dependencies;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 211,
+      "fingerprint": "9b412e773355c829247313bb",
+      "example": "const std::string name = stringValue(settings.getPropertyName(prefix.c_str(), i));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 266,
+      "fingerprint": "a7b6b28c630b8feba1ec3a91",
+      "example": "const std::filesystem::path runtimePath = runtime ? std::filesystem::u8path(runtime)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 194,
+      "fingerprint": "ab4f38d3be3aa2f8a20c0fb5",
+      "example": "const std::string typeName = type ? type->name : component;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 45,
+      "fingerprint": "ab6b0a8051b53e52d4ae4c8f",
+      "example": "std::vector<AssetDependency>& _dependencies, Error& _err, bool _optional)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 294,
+      "fingerprint": "abe37684b46c76081fbcfa05",
+      "example": "const std::string prefix = + entities[ii];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 190,
+      "fingerprint": "ad5f50c1677d34f453f558c8",
+      "example": "AllocatorI& allocator, const std::filesystem::path& runtime, Error& error)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 175,
+      "fingerprint": "b945a0f58ec634af7ff43833",
+      "example": "const fs::path output = directory / (std::string(guid) + );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 275,
+      "fingerprint": "c02c7327a8fbb3fa4864b225",
+      "example": "std::vector<uint8_t> source(size_t(sourceSize), uint8_t{});",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 82,
+      "fingerprint": "ccfbf987928ea47285ea30fc",
+      "example": "static std::unordered_map<std::string, std::string> variants;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 80,
+      "fingerprint": "cdc100eaeb10abcee869db3a",
+      "example": "namespace fs = std::filesystem;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 78,
+      "fingerprint": "d4c0ec66dfbe2a2e71583c67",
+      "example": "const std::string& _source, const std::string& _materials, Error& _err)",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 129,
+      "fingerprint": "e88a6371ca912261080f9046",
+      "example": "std::vector<uint8_t> payload(bytes.begin() + header.payloadOffset,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 330,
+      "fingerprint": "eb40d608202c3633f4bde54b",
+      "example": "std::vector<uint8_t> bytes(size_t(header.payloadOffset) + header.payloadSize);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 287,
+      "fingerprint": "eb7204eccaedb3275ff0884e",
+      "example": "std::vector<uint32_t> parents;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 188,
+      "fingerprint": "ee93592eb23407c8d861e072",
+      "example": "static bool writeComponent(WriterI& output, const std::string& component,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 284,
+      "fingerprint": "f0a1479521d3539fa1c31acb",
+      "example": "std::unordered_map<std::string, uint32_t> indices;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 267,
+      "fingerprint": "ff0d3ab6be9ffd5c97adc432",
+      "example": ": std::filesystem::u8path(output).parent_path();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 166,
+      "fingerprint": "ff694dd6d9a6ea694907363d",
+      "example": "std::vector<uint8_t> cooked(size_t(header.payloadOffset) + header.payloadSize);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 324,
+      "fingerprint": "04688431e9fd861a09d0e45b",
+      "example": "std::string description = fileText(oldPath);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 377,
+      "fingerprint": "05c85a0aeec77c265b93dcfb",
+      "example": "const std::string name = imageNames[index][usage];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 97,
+      "fingerprint": "07439aed18edcc9d00fdd6d3",
+      "example": "std::vector<std::string> storage{ job.compiler.string() };",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 254,
+      "fingerprint": "0cb49edc3452254b2d31eb90",
+      "example": "std::string uri = image.uri; uri.resize(cgltf_decode_uri(uri.data()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 206,
+      "fingerprint": "1063f1f94448078785ac73b2",
+      "example": "std::map<const cgltf_node*, size_t> nodeIndices;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 631,
+      "fingerprint": "10c67ca679ba5826969b48e2",
+      "example": "const std::string description = gltf.str();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 200,
+      "fingerprint": "10cd68e6d5edf8822f84cb08",
+      "example": "std::vector<std::string> meshNames, materialNames;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 59,
+      "fingerprint": "1154c39a53fdce302263a557",
+      "example": "static bool save(const fs::path& path, const std::string& text) { return save(path, text.data(), text.size()); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 291,
+      "fingerprint": "13c5f6a7539626ba5637eda9",
+      "example": "const auto sourceName = sourceValue.isEmpty() ? fs::path{} : fs::u8path(std::string(sourceValue.getPtr(), sourceValue.getLength())).stem();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 490,
+      "fingerprint": "1bc359fb11a8d4403d7fa750",
+      "example": "const std::string materialName = source->name;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 704,
+      "fingerprint": "26aace4d79b7ed99336e6c1c",
+      "example": "const std::string prefix = + nodeNames[ii];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 212,
+      "fingerprint": "28a7c2d4afa0f93dc5ab5e10",
+      "example": "std::map<std::pair<std::string, std::string>, const cgltf_material*> sharedBakes;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 371,
+      "fingerprint": "2b257a11fb1de358af3b7a2c",
+      "example": "std::string texture(cgltf_texture* texture, int usage)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 204,
+      "fingerprint": "2b7aafb415e76ac683c397ea",
+      "example": "std::vector<cgltf_node*> nodes;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 230,
+      "fingerprint": "2cc39f24f2d8d4da53d9381e",
+      "example": "std::string result = base;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 213,
+      "fingerprint": "2e8a64a0f6f6bdb5df88dd54",
+      "example": "std::map<std::pair<std::vector<uint8_t>, std::string>, std::string> sharedMeshes;",
+      "count": 4
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 217,
+      "fingerprint": "31f09c88583680136de078e7",
+      "example": "std::map<uint32_t, std::vector<TextureAsset>> sharedTextures;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 231,
+      "fingerprint": "33b25954030e4384a6200473",
+      "example": "const auto lower = [](std::string value) { std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) { return char(std::",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 467,
+      "fingerprint": "39e443a16c6210cacdd5b5b3",
+      "example": "const std::string textureGuid = texture(view->texture, ii == 0 || ii == 4 ? 0 : ii == 1 ? 1 : 2);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 283,
+      "fingerprint": "3a4433dc7394529351cc611e",
+      "example": "std::string newName = imageNames[i][usage];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 215,
+      "fingerprint": "3c3b8a6fd747b9db73645de3",
+      "example": "std::map<std::string, std::vector<std::string>> meshDefaults;",
+      "count": 4
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 41,
+      "fingerprint": "3cf895565bded419ade636ad",
+      "example": "static std::string pathText(const fs::path& path)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 412,
+      "fingerprint": "3eae55a1d13f984ec554055b",
+      "example": "const std::vector<uint8_t> contents((std::istreambuf_iterator<char>(previous)), std::istreambuf_iterator<char>());",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 208,
+      "fingerprint": "3f098cf74ab7f75390e60adc",
+      "example": "std::map<const cgltf_mesh*, std::string> meshes;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 224,
+      "fingerprint": "42dfeab20cbfe8734d08f6fc",
+      "example": "fs::path assetPath(const std::string& name) const { return output / (name + ); }",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 360,
+      "fingerprint": "465c730c4213ea9be12a4fae",
+      "example": "Job job(const char* name, const std::string& stem) const",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 109,
+      "fingerprint": "46e265de7175de8e87ea4d8b",
+      "example": "static bool runJobs(const std::vector<Job>& jobs, unsigned workers)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 221,
+      "fingerprint": "4e831ede647379e0c99011fd",
+      "example": "std::vector<Job> textureJobs, materialJobs, meshJobs;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 559,
+      "fingerprint": "4f0046cba086672ef5ca55eb",
+      "example": "auto attribute = [&](const std::vector<float>& values, unsigned components, bool position)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 251,
+      "fingerprint": "50aa8d2267e77a901df288cb",
+      "example": "std::string name = image.name ? image.name : ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 257,
+      "fingerprint": "521754e8e87ed9da5952c78a",
+      "example": "std::array<std::string, 3> names;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 46,
+      "fingerprint": "52814121e73bcc5c55f66414",
+      "example": "static std::string safeName(const char* name)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 697,
+      "fingerprint": "5b83661f1bd8e0199ac897f8",
+      "example": "const std::string name = safeName(pathText(input.stem()).c_str());",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 218,
+      "fingerprint": "5c1bb2cdd24403cadf1f962e",
+      "example": "std::map<std::string, std::string> textureDescriptions, textureGuids;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 558,
+      "fingerprint": "62b57870478cccc2c5efe2d9",
+      "example": "std::vector<std::string> bufferViews, accessors, primitives;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 214,
+      "fingerprint": "62d21a09cada46f9393398dd",
+      "example": "std::map<const cgltf_mesh*, std::vector<std::string>> meshMaterials;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 210,
+      "fingerprint": "62fce539f067420908c47182",
+      "example": "std::map<const cgltf_material*, Mapping> mappings;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 712,
+      "fingerprint": "63da44640126c06e5184ebcf",
+      "example": "const std::string& handle = meshes[node->mesh];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 201,
+      "fingerprint": "66a867835e9e1213b0c5e11b",
+      "example": "std::vector<std::array<std::string, 3>> imageNames;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 622,
+      "fingerprint": "69d10ef31041485005a12dfd",
+      "example": "auto array = [&](const char* key, const std::vector<std::string>& values) { gltf << << key << ;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 312,
+      "fingerprint": "6cded03bf7208ae7fb4ebd3f",
+      "example": "const auto sourceName = pathText(fs::u8path(std::string(sourceValue.getPtr(), sourceValue.getLength())).stem());",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 80,
+      "fingerprint": "6d8578a6462b053181b5c8d1",
+      "example": "std::vector<std::wstring> storage{ job.compiler.native() };",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 515,
+      "fingerprint": "75466d285f113f3b25f136db",
+      "example": "std::string line;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 178,
+      "fingerprint": "7a259179490effe177f2632e",
+      "example": "std::vector<float> values(accessor.count * cgltf_num_components(accessor.type));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 216,
+      "fingerprint": "7abcb3ef1eece38dda0828ac",
+      "example": "struct TextureAsset { fs::path source; std::string guid; };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 554,
+      "fingerprint": "7e11ac15ee24bd5240085e9b",
+      "example": "std::string geometry;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 227,
+      "fingerprint": "803d95bca232245098b11655",
+      "example": "std::string base = safeName(source.c_str());",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 609,
+      "fingerprint": "85219308700e9b0fdc707320",
+      "example": "std::vector<uint32_t> indices(primitive.indices ? primitive.indices->count : positions->count);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 330,
+      "fingerprint": "859a00eb933256a031bb2cd7",
+      "example": "const fs::path oldSource = output / fs::u8path(std::string(sourceValue.getPtr(), sourceValue.getLength()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 209,
+      "fingerprint": "87d34ec37c30aea0f72c1869",
+      "example": "std::map<std::pair<const cgltf_image*, int>, std::string> textures;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 207,
+      "fingerprint": "89e1b6043eee0b423b5733fe",
+      "example": "std::map<const cgltf_material*, std::string> materials;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 436,
+      "fingerprint": "8ae7b73d6ba7b7dc5eacf6fa",
+      "example": "const std::string name = materialNames[index];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 270,
+      "fingerprint": "8d03407785d4cfa8c12a65e5",
+      "example": "for (size_t pos = 0; (pos = text.find(before, pos)) != std::string::npos; pos += after.size()) text.replace(pos, before.size(), after);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 203,
+      "fingerprint": "8fd95a429f621e48c50f7ffa",
+      "example": "std::string exclude;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 693,
+      "fingerprint": "91ace849ad05dd2b6f41881e",
+      "example": "std::string name = safeName(nodes[ii]->name);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 491,
+      "fingerprint": "97c77b02cbfec0f8f998fa0b",
+      "example": "const std::string suffix = std::string( ) + mesh.name;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 485,
+      "fingerprint": "98bc6273b8cd4bca3bf89fcb",
+      "example": "const std::string description = text.str().substr(text.str().find( ) + 1);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 225,
+      "fingerprint": "993d50c1e04b9db4dbeaba5c",
+      "example": "std::string namedAsset(const std::string& prefix, const std::string& source, size_t index)",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 263,
+      "fingerprint": "9c73501739967517127b8150",
+      "example": "static std::string fileText(const fs::path& path)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 382,
+      "fingerprint": "9dab1ad14db872efd79b336a",
+      "example": "std::string uri = image->uri; uri.resize(cgltf_decode_uri(uri.data())); imagePath = input.parent_path() / fs::u8path(uri);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 405,
+      "fingerprint": "9ee3759809c6e7cc5c9b8412",
+      "example": "const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(imageFile)), std::istreambuf_iterator<char>());",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 362,
+      "fingerprint": "a09e9cc354f6c06bec007575",
+      "example": "return { compiler(name), { std::string(name) == || std::string(name) == ? : ,",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 93,
+      "fingerprint": "ac5fc3ec160b823a8a660fd2",
+      "example": "std::vector<const wchar_t*> args;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 275,
+      "fingerprint": "b147dfc9a993747744a59300",
+      "example": "std::vector<Rename> changes;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 219,
+      "fingerprint": "b3ff3aceec56654843888b1b",
+      "example": "std::set<std::string> usedTextures;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 151,
+      "fingerprint": "b4105bb810f877ac91ac3495",
+      "example": "std::string result;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 290,
+      "fingerprint": "b775299449a24638cf4cd151",
+      "example": "std::string uri = data->images[i].uri; uri.resize(cgltf_decode_uri(uri.data()));",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 438,
+      "fingerprint": "b8b605335a3620e1cd87a101",
+      "example": "std::vector<std::string> dependencies;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 281,
+      "fingerprint": "b9c8980e297fdf56e1daaea9",
+      "example": "const std::string suffix = usage == 0 ? : usage == 1 ? : ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 593,
+      "fingerprint": "baeafcc1caa25b51de7376dd",
+      "example": "auto unpack = [](const cgltf_accessor* accessor, unsigned components) { std::vector<float> values(accessor->count * components);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 274,
+      "fingerprint": "bbb5db5d4c14d30567d4a24d",
+      "example": "struct Rename { std::string oldName, newName; bool mesh; };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 211,
+      "fingerprint": "bce5ca0470fceed1a717abbf",
+      "example": "std::map<std::string, std::string> sharedMaterials;",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 686,
+      "fingerprint": "c385a7382faefabc7e62f17a",
+      "example": "std::set<std::string> names;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 557,
+      "fingerprint": "c6c4d44d568fc6c24fb3cc6c",
+      "example": "std::vector<uint8_t> bytes;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 76,
+      "fingerprint": "cc60caf9dba2ee9cc58e0534",
+      "example": "struct Job { fs::path compiler; std::vector<std::string> arguments; };",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 625,
+      "fingerprint": "ccfa08279810aad9e3708404",
+      "example": "std::vector<std::string> materialSlots;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 39,
+      "fingerprint": "cdc100eaeb10abcee869db3a",
+      "example": "namespace fs = std::filesystem;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 268,
+      "fingerprint": "ce4509fad9864f0c430089b2",
+      "example": "static void replaceText(std::string& text, const std::string& before, const std::string& after)",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 112,
+      "fingerprint": "d0e78b0090bb38907966836c",
+      "example": "std::vector<std::thread> threads;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 282,
+      "fingerprint": "d3dc3a86ac202b541c1cedae",
+      "example": "const std::string oldName = + std::to_string(i) + suffix;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 552,
+      "fingerprint": "d59963a4d13ef9f8b3e4f4b9",
+      "example": "const std::string name = meshNames[cgltf_mesh_index(data, source)];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 85,
+      "fingerprint": "d82480e691e9609a2f6a7345",
+      "example": "std::wstring quoted = L ; size_t slashes = 0;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 99,
+      "fingerprint": "da66ee6dcd5e8b2e7afe23b4",
+      "example": "std::vector<char*> args;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 202,
+      "fingerprint": "dc0c3711f6f69e45a8aec57e",
+      "example": "std::set<std::string> assetNames;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 205,
+      "fingerprint": "dc0f894f2c1bdc013fd4966f",
+      "example": "std::vector<std::string> nodeNames;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 158,
+      "fingerprint": "df90e9881ad75c7e72394dec",
+      "example": "std::vector<const cgltf_attribute*> attributes;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 553,
+      "fingerprint": "e2673d10780162754b5f1fb2",
+      "example": "const std::string guid = guidFor(assetPath(name));",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 730,
+      "fingerprint": "e943a7cf1f929db8ccb2aa49",
+      "example": "const std::string stem = fs::u8path(job.arguments[1]).stem().string();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 141,
+      "fingerprint": "ea509171b3eeaf1ecbe1c556",
+      "example": "static std::vector<const cgltf_texture_view*> views(const cgltf_material* material)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 60,
+      "fingerprint": "eb72016a56a087b042a93c33",
+      "example": "static std::string guidFor(const fs::path& asset)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 149,
+      "fingerprint": "ee4fcf17b68140e525be5866",
+      "example": "static std::string geometryKey(const cgltf_mesh& mesh)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 486,
+      "fingerprint": "f0fc1b40b38d7423f62aad60",
+      "example": "std::pair<std::string, std::string> bakeKey;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 354,
+      "fingerprint": "f63c4eb678b19f112cb7ff44",
+      "example": "std::string filename = std::string(FROST_TOOLS_PREFIX) + name;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 556,
+      "fingerprint": "f8a4b7267dc812261b8123d4",
+      "example": "std::vector<std::string> slots;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 432,
+      "fingerprint": "f9f6d2cd5cad8213a457b090",
+      "example": "bool material(const cgltf_material* source, const cgltf_mesh& mesh, const std::string& geometry)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/assets.h",
+      "line": 28,
+      "fingerprint": "1a94e4628973725a2abc9006",
+      "example": "std::vector<uint32_t>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/assets.h",
+      "line": 30,
+      "fingerprint": "6b9aeb52a9e069829ccc1608",
+      "example": "std::vector<uint32_t> rayTexels;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/bvh.h",
+      "line": 33,
+      "fingerprint": "1f2e4fc79facb654af2b404f",
+      "example": "std::vector<uint32_t> slots, masks;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/bvh.h",
+      "line": 32,
+      "fingerprint": "3e5a3fd63aedfae2090db13a",
+      "example": "std::vector<BvhPrimitive> primitives;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/bvh.h",
+      "line": 196,
+      "fingerprint": "5a3c8fd033648684d515af18",
+      "example": "static bool updateBvh(Bvh& _bvh, const std::vector<BvhPrimitive>& _primitives)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/bvh.h",
+      "line": 31,
+      "fingerprint": "996b900ad6ba21a732bf1a58",
+      "example": "std::vector<BvhNode> nodes;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 479,
+      "fingerprint": "01b5b98a1ab47aa68d51090b",
+      "example": "std::vector<Entity> dynamic;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 305,
+      "fingerprint": "3cd648efb4f5da027a1221bf",
+      "example": "std::vector<DirectionalLight> lights;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 496,
+      "fingerprint": "408e73017e061ea2ffe1a59e",
+      "example": "std::vector<MeshBatch> source;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 430,
+      "fingerprint": "48e1eb58df6ee2acdd656141",
+      "example": "struct List { std::vector<MeshDraw> draws; MeshPassStats stats; } lists[4];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 480,
+      "fingerprint": "7474ca8fbb36f7adbc01f9ec",
+      "example": "std::vector<Aabb> changes;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 477,
+      "fingerprint": "74c0ab3759af1d7d4f585941",
+      "example": "std::vector<BvhPrimitive> inputs[2];",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 523,
+      "fingerprint": "86d1d147e77d8213bb81132c",
+      "example": "std::vector<uint32_t> order(source.size());",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 478,
+      "fingerprint": "8ae99c7d6710c6038f696f5a",
+      "example": "std::vector<uint32_t> visible, batchIds, batchOffsets;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 433,
+      "fingerprint": "b8248872bbd81cb3fe1ac480",
+      "example": "std::vector<Batch> batches;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 434,
+      "fingerprint": "ebbc86e532cac96b54fddcfd",
+      "example": "std::vector<uint32_t> active;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/graphics_p.h",
+      "line": 481,
+      "fingerprint": "fe4b103d8228297fede4d070",
+      "example": "std::vector<MeshBatch> batches;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/loader.h",
+      "line": 117,
+      "fingerprint": "80fc38dc9ef17b379a523957",
+      "example": "std::vector<uint32_t> rgba(size_t(mip.m_width) * mip.m_height);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/loader.h",
+      "line": 656,
+      "fingerprint": "95fefed9a93e0c12e17865d9",
+      "example": "std::vector<uint8_t> used(primitives, 0), ranges(primitives, 0), parents(nodes, 0),",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/loader.h",
+      "line": 90,
+      "fingerprint": "a9add181fbea8351a140cefe",
+      "example": "std::vector<uint8_t> rgba(size_t(mip.m_width) * mip.m_height * 4);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/mesh_bvh.h",
+      "line": 30,
+      "fingerprint": "2a3d4340d8111ee621a0504e",
+      "example": "std::vector<RayTriangle> triangles;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/mesh_bvh.h",
+      "line": 29,
+      "fingerprint": "eb64bf650afdb6c67464ca17",
+      "example": "std::vector<RayVertex> vertices;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/pass_ddgi.h",
+      "line": 31,
+      "fingerprint": "01c2f34903495f0f0dbb44ba",
+      "example": "std::vector<float> lightData;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/pass_debug.h",
+      "line": 25,
+      "fingerprint": "10e642db9c940cb8301c5ffd",
+      "example": "std::vector<float> bounds, lightData;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/pass_debug.h",
+      "line": 67,
+      "fingerprint": "81228acf6fc8c1da0700b4f0",
+      "example": "std::vector<uint16_t> indices;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/pass_debug.h",
+      "line": 66,
+      "fingerprint": "f048f96bf822da7c8ed28a49",
+      "example": "std::vector<Vec3> vertices;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/pass_skylight.h",
+      "line": 27,
+      "fingerprint": "8923ea60fba247219b0b3299",
+      "example": "std::vector<SkyLightCapture> captures;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/ray_scene.h",
+      "line": 193,
+      "fingerprint": "3ba6cbf3413e439a8fd0498b",
+      "example": "static uint32_t appendRayBvh(std::vector<uint32_t>& _words, const Bvh& _tree)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/ray_scene.h",
+      "line": 181,
+      "fingerprint": "52e70a1aa86a2f9adf3cef18",
+      "example": "static void appendRayNode(std::vector<uint32_t>& _words, const Bvh& _tree,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/ray_scene.h",
+      "line": 174,
+      "fingerprint": "6bf9165412f82fa46d48a28c",
+      "example": "static uint32_t appendRayData(std::vector<uint32_t>& _words, const void* _data, size_t _size)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/ray_scene.h",
+      "line": 263,
+      "fingerprint": "ea37744d7ebfe4e1ff7794af",
+      "example": "std::vector<uint32_t> materials(s_materialContext->handles->getMaxHandles(), UINT32_MAX);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/src/ray_scene.h",
+      "line": 166,
+      "fingerprint": "ed6d2f18c0e336757e3bc037",
+      "example": "std::vector<uint32_t> words, uploaded, instances;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 2473,
+      "fingerprint": "119c92db187d35c90bbf540f",
+      "example": "std::string ofp = _options.outputFilePath + ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 1858,
+      "fingerprint": "15bde4e83b943e11c42df27f",
+      "example": "std::string ofp = _options.outputFilePath;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 939,
+      "fingerprint": "187e455df6156276300d64b1",
+      "example": "stl::vector<std::string> m_defines;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 565,
+      "fingerprint": "23cc27daf35fd010014f90b8",
+      "example": "typedef std::unordered_map<std::string, Varying> VaryingMap;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 561,
+      "fingerprint": "23ed393bf3c1dea22cbfa296",
+      "example": "std::string m_init;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 2290,
+      "fingerprint": "35b2ed76a5d35edda8333835",
+      "example": "std::string code;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 936,
+      "fingerprint": "40f3f9e3419f25f197439926",
+      "example": "std::string m_depends;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 967,
+      "fingerprint": "44ebee0a3727a75496c37836",
+      "example": "_inout.push_back(std::string(token.getPtr(), token.getTerm() ) );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 2662,
+      "fingerprint": "4856859813ff93d971981f6f",
+      "example": "std::string define(defines, eol.getPtr() );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 562,
+      "fingerprint": "48fb6ee22172062079b012cf",
+      "example": "std::string m_semantics;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 551,
+      "fingerprint": "4b090ef4ca608976ff6ca11f",
+      "example": "typedef std::vector<uint8_t> Buffer;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 775,
+      "fingerprint": "4b72503be93a5a43374b820d",
+      "example": "std::string input = m_default;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 557,
+      "fingerprint": "6479f1fb50cb8aa7648ee3b3",
+      "example": "std::string m_precision;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 945,
+      "fingerprint": "751c4aeb8eb720e6f7c680f0",
+      "example": "typedef std::vector<std::string> InOut;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 937,
+      "fingerprint": "818cf0cf95bd5795711fcfaf",
+      "example": "std::string m_default;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 938,
+      "fingerprint": "87c8ad473bf7251c26310c56",
+      "example": "std::string m_preprocessed;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 558,
+      "fingerprint": "9494495417077d89d048bf49",
+      "example": "std::string m_interpolation;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 2647,
+      "fingerprint": "a5463aa68ba8480111dd4ec4",
+      "example": "std::string dir;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 2667,
+      "fingerprint": "a635f9f594be233a9276379a",
+      "example": "std::string commandLineComment = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 559,
+      "fingerprint": "c2e234ad9d6d4125b5b9b357",
+      "example": "std::string m_name;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 867,
+      "fingerprint": "cbc80699b7c05da3f0cf920c",
+      "example": "const std::string path(_path.getPtr(), _path.getTerm() );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 2689,
+      "fingerprint": "cc1b8284d2f1f528c1c061ce",
+      "example": "std::string defaultVarying = dir + ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.cpp",
+      "line": 560,
+      "fingerprint": "d4de3fea17e9c5984e0f898d",
+      "example": "std::string m_type;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 161,
+      "fingerprint": "0fd879a745b94a19e8361fb5",
+      "example": "std::string inputFilePath;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 164,
+      "fingerprint": "106ff3d3d6226f29f3f51e1f",
+      "example": "std::vector<std::string> includeDirs;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 201,
+      "fingerprint": "161ccec00a89490724a47cce",
+      "example": "bool compileWgslShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _writer, bx::WriterI* _messages);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 162,
+      "fingerprint": "3c3ae9c58d2481b2a2086c26",
+      "example": "std::string outputFilePath;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 188,
+      "fingerprint": "433e29fd224d4c2f4795f44e",
+      "example": "typedef std::vector<Uniform> UniformArray;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 199,
+      "fingerprint": "4c315224f669d3c2551a2613",
+      "example": "bool compilePSSLShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _writer, bx::WriterI* _messages);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 196,
+      "fingerprint": "5e8f0595c88c163da190bb9b",
+      "example": "bool compileHLSLShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _writer, bx::WriterI* _messages);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 197,
+      "fingerprint": "615711529d1449a334320e16",
+      "example": "bool compileDxilShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _writer, bx::WriterI* _messages);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 198,
+      "fingerprint": "835313d3115478fa266fce13",
+      "example": "bool compileMetalShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _writer, bx::WriterI* _messages);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 165,
+      "fingerprint": "896cdcea8c717418fa270654",
+      "example": "std::vector<std::string> defines;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 200,
+      "fingerprint": "94d17544e7a258439288f1fe",
+      "example": "bool compileSPIRVShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _writer, bx::WriterI* _messages);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 195,
+      "fingerprint": "955ec77f13ae1190b1f73a3d",
+      "example": "bool compileGLSLShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _writer, bx::WriterI* _messages);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 166,
+      "fingerprint": "b8b605335a3620e1cd87a101",
+      "example": "std::vector<std::string> dependencies;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 158,
+      "fingerprint": "c79670f0df75af52f45da0db",
+      "example": "std::string platform;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 123,
+      "fingerprint": "e99a1d59325079d194ee6f6d",
+      "example": "std::string name;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc.h",
+      "line": 159,
+      "fingerprint": "eec0222e2f963968f6c26a41",
+      "example": "std::string profile;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_dxil.cpp",
+      "line": 391,
+      "fingerprint": "02cea0e23421a93ea4b112ad",
+      "example": "std::unordered_map<std::string, uint8_t> textureDimension;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_dxil.cpp",
+      "line": 736,
+      "fingerprint": "1103658fa4e188491c56160d",
+      "example": "std::string disasmfp = _options.outputFilePath + ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_dxil.cpp",
+      "line": 163,
+      "fingerprint": "ca72c1c1b0e860f5d0d0ae69",
+      "example": "typedef std::vector<std::string> UniformNameList;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_dxil.cpp",
+      "line": 778,
+      "fingerprint": "d6b8199c49d806e36f8c6879",
+      "example": "bool compileDxilShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messa",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_dxil.cpp",
+      "line": 463,
+      "fingerprint": "dafa050a8e6896fe2c30efb0",
+      "example": "static bool compile(Dxc& _dxc, const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_dxil.cpp",
+      "line": 406,
+      "fingerprint": "f246e9071430ce6653210670",
+      "example": "textureDimension[std::string(bindDesc.Name, end.getPtr() - bindDesc.Name)] =",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_glsl.cpp",
+      "line": 292,
+      "fingerprint": "07c3907309194ef83b01ca89",
+      "example": "source.erase(0, std::string::npos == eol ? source.size() : eol+1);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_glsl.cpp",
+      "line": 384,
+      "fingerprint": "1103658fa4e188491c56160d",
+      "example": "std::string disasmfp = _options.outputFilePath + ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_glsl.cpp",
+      "line": 287,
+      "fingerprint": "66e64d9c947f0fd32c8e0b64",
+      "example": "std::string source = compiler.compile();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_glsl.cpp",
+      "line": 105,
+      "fingerprint": "98b34c9f016ce62396b1b8e5",
+      "example": "static bool compileSpirvCross(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI*",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_glsl.cpp",
+      "line": 406,
+      "fingerprint": "b7d2797a46b8b69a9509dd7c",
+      "example": "bool compileGLSLShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messa",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_glsl.cpp",
+      "line": 215,
+      "fingerprint": "ba4068d3e5550b09eb3de7a6",
+      "example": "std::vector<uint32_t> optimized;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_glsl.cpp",
+      "line": 198,
+      "fingerprint": "c1cbff6bafe732e362831ae8",
+      "example": "std::vector<uint32_t> spirv;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 481,
+      "fingerprint": "02cea0e23421a93ea4b112ad",
+      "example": "std::unordered_map<std::string, uint8_t> textureDimension;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 816,
+      "fingerprint": "1103658fa4e188491c56160d",
+      "example": "std::string disasmfp = _options.outputFilePath + ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 618,
+      "fingerprint": "4390530ddc1cac478ee48096",
+      "example": "std::string hlslfp;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 849,
+      "fingerprint": "a5ea4be5ad53c517dd296222",
+      "example": "bool compileHLSLShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messa",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 317,
+      "fingerprint": "ca72c1c1b0e860f5d0d0ae69",
+      "example": "typedef std::vector<std::string> UniformNameList;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 558,
+      "fingerprint": "e53401f2dd711f05c2243562",
+      "example": "static bool compile(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messageW",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 496,
+      "fingerprint": "f246e9071430ce6653210670",
+      "example": "textureDimension[std::string(bindDesc.Name, end.getPtr() - bindDesc.Name)] =",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 695,
+      "fingerprint": "ffddc6b9c0bb4b19cec0905c",
+      "example": "std::string output;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 758,
+      "fingerprint": "023eb7fbe337bc71542c70ff",
+      "example": "std::string name = msl.get_name(resource.id);",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 792,
+      "fingerprint": "092356c7b47fa239bf9d5640",
+      "example": "&& source.find( ) == std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 651,
+      "fingerprint": "3818da8255a11ff57b733230",
+      "example": "std::string name = refl.get_name(resource.id);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 878,
+      "fingerprint": "416fea9eb37d64142126e994",
+      "example": "bool compileMetalShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _mess",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 769,
+      "fingerprint": "42b8a06d3ef90570ef73874f",
+      "example": "std::string source = msl.compile();",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 799,
+      "fingerprint": "454b7a512b63add39c9d3339",
+      "example": "? std::string::npos",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 335,
+      "fingerprint": "5b2cd7d4c46274b9a7d85fb2",
+      "example": "static spirv_cross::CompilerMSL::Options::Platform getMslPlatform(const std::string& _platform)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 782,
+      "fingerprint": "8595d762a0a45dbcc4bfd6cb",
+      "example": "if (pos != std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 798,
+      "fingerprint": "a9c235b22e0cc8c39078f5eb",
+      "example": "const size_t localPos = std::string::npos == structPos",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 803,
+      "fingerprint": "aa53ed8edd8823c6b5fd2608",
+      "example": "if (std::string::npos != localPos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 599,
+      "fingerprint": "c1cbff6bafe732e362831ae8",
+      "example": "std::vector<uint32_t> spirv;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 777,
+      "fingerprint": "e038c8823eb8cd7a48ba9b14",
+      "example": "if (source.find( ) == std::string::npos)",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 369,
+      "fingerprint": "e53401f2dd711f05c2243562",
+      "example": "static bool compile(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messageW",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 475,
+      "fingerprint": "ffddc6b9c0bb4b19cec0905c",
+      "example": "std::string output;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_pssl.cpp",
+      "line": 11,
+      "fingerprint": "56c685d04bc522104c12bc43",
+      "example": "bool compilePSSLShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messa",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 581,
+      "fingerprint": "112157e678974e2bc4a4536a",
+      "example": "std::vector<Uniform> uniforms;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 579,
+      "fingerprint": "25442fa30f9fd5b5942a5d35",
+      "example": "std::string decl;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 922,
+      "fingerprint": "37068b5495c2f2182f22c9cf",
+      "example": "bool compileSPIRVShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _mess",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 853,
+      "fingerprint": "3818da8255a11ff57b733230",
+      "example": "std::string name = refl.get_name(resource.id);",
+      "count": 3
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 796,
+      "fingerprint": "967b46adb48c5742527efc55",
+      "example": "std::string samplerName = refl.get_name(sampler.id);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 595,
+      "fingerprint": "adadb6280ceea31157a70506",
+      "example": "std::string name = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 726,
+      "fingerprint": "c1cbff6bafe732e362831ae8",
+      "example": "std::vector<uint32_t> spirv;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 797,
+      "fingerprint": "d7ddf8147b7045507e2e31fc",
+      "example": "isCompareSampler = refl.variable_is_depth_or_compare(sampler.id) || samplerName.find( ) != std::string::npos;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 652,
+      "fingerprint": "e1502fe5390dd1c8549a112a",
+      "example": "std::string uniformBlock;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 463,
+      "fingerprint": "e53401f2dd711f05c2243562",
+      "example": "static bool compile(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messageW",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 578,
+      "fingerprint": "e99a1d59325079d194ee6f6d",
+      "example": "std::string name;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 639,
+      "fingerprint": "ebe9d709d807259f9c647932",
+      "example": "uniform.decl = std::string(strLine.getPtr(), strLine.getTerm() );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 574,
+      "fingerprint": "ffddc6b9c0bb4b19cec0905c",
+      "example": "std::string output;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 572,
+      "fingerprint": "112157e678974e2bc4a4536a",
+      "example": "std::vector<Uniform> uniforms;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 570,
+      "fingerprint": "25442fa30f9fd5b5942a5d35",
+      "example": "std::string decl;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 803,
+      "fingerprint": "3818da8255a11ff57b733230",
+      "example": "std::string name = refl.get_name(resource.id);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 821,
+      "fingerprint": "967b46adb48c5742527efc55",
+      "example": "std::string samplerName = refl.get_name(sampler.id);",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 960,
+      "fingerprint": "a044d051d295c04f25492fbf",
+      "example": "bool compileWgslShader(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messa",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 586,
+      "fingerprint": "adadb6280ceea31157a70506",
+      "example": "std::string name = ;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 731,
+      "fingerprint": "c1cbff6bafe732e362831ae8",
+      "example": "std::vector<uint32_t> spirv;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 772,
+      "fingerprint": "c6b5566a1110732601959acf",
+      "example": "tint::Result<std::string> result = tint::SpirvToWgsl(",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 822,
+      "fingerprint": "d7ddf8147b7045507e2e31fc",
+      "example": "isCompareSampler = refl.variable_is_depth_or_compare(sampler.id) || samplerName.find( ) != std::string::npos;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 643,
+      "fingerprint": "e1502fe5390dd1c8549a112a",
+      "example": "std::string uniformBlock;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 454,
+      "fingerprint": "e53401f2dd711f05c2243562",
+      "example": "static bool compile(const Options& _options, uint32_t _version, const std::string& _code, bx::WriterI* _shaderWriter, bx::WriterI* _messageW",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 569,
+      "fingerprint": "e99a1d59325079d194ee6f6d",
+      "example": "std::string name;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 630,
+      "fingerprint": "ebe9d709d807259f9c647932",
+      "example": "uniform.decl = std::string(strLine.getPtr(), strLine.getTerm() );",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 884,
+      "fingerprint": "fac10100e6baa959720e07d9",
+      "example": "const std::string& name = refl.get_name(resource.id);",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 565,
+      "fingerprint": "ffddc6b9c0bb4b19cec0905c",
+      "example": "std::string output;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/graphics/tools/texturec/texturec.cpp",
+      "line": 1140,
+      "fingerprint": "acc2470321dd9df4d484ebf9",
+      "example": "std::string str;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 132,
+      "fingerprint": "0f946ae28bba1620f8044680",
+      "example": "std::string type;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 169,
+      "fingerprint": "1bcb02e4ff4732490e046b57",
+      "example": "std::set<std::string> seen;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 172,
+      "fingerprint": "1cf1e0c3477ab973e72079b3",
+      "example": "std::string fieldName, value;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 18,
+      "fingerprint": "58a93894fb339b34f7000766",
+      "example": "struct SceneEntityLink { const ReflectField* field; std::string name; uint32_t index = UINT32_MAX; };",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 85,
+      "fingerprint": "67d6e93b8581c80fca2f2c58",
+      "example": "static bool readSceneText(MemoryReader& _reader, std::string* _text,",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 121,
+      "fingerprint": "8dc25731cdabee46a14bd41e",
+      "example": "std::set<std::string> types;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 22,
+      "fingerprint": "8fd2329d58a2dcc11ef4997b",
+      "example": "std::vector<SceneEntityLink> links;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 138,
+      "fingerprint": "971673c20fc56307b5abb01c",
+      "example": "std::string field;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 112,
+      "fingerprint": "c385a7382faefabc7e62f17a",
+      "example": "std::set<std::string> names;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 135,
+      "fingerprint": "e2f1a975e4a418c479b075f2",
+      "example": "std::set<std::string> fieldNames;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 158,
+      "fingerprint": "e99a1d59325079d194ee6f6d",
+      "example": "std::string name;",
+      "count": 2
+    },
+    {
+      "rule": "CXX-005",
+      "path": "plugins/scene/src/scene.cpp",
+      "line": 113,
+      "fingerprint": "eb7204eccaedb3275ff0884e",
+      "example": "std::vector<uint32_t> parents;",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "include/frost/reflection.h",
+      "line": 13,
+      "fingerprint": "1548f03a66046a961f464210",
+      "example": "#include <cstring>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "include/frost/reflection.h",
+      "line": 12,
+      "fingerprint": "3b73ffe939a72044026ed387",
+      "example": "#include <cmath>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 7,
+      "fingerprint": "6143aba35d186ae72da4704e",
+      "example": "#include <cctype>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/src/viewport.cpp",
+      "line": 12,
+      "fingerprint": "481ecffde0bc5d9c15c12f91",
+      "example": "#include <cfloat>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/src/wire.h",
+      "line": 10,
+      "fingerprint": "bcfcd5ce469620b4601ac3bc",
+      "example": "#include <cstdio>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/src/wire.h",
+      "line": 7,
+      "fingerprint": "fe556a0d2f95219e790635ab",
+      "example": "#include <cstdint>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/tools/scenec/scenec.cpp",
+      "line": 18,
+      "fingerprint": "bcfcd5ce469620b4601ac3bc",
+      "example": "#include <cstdio>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 28,
+      "fingerprint": "1548f03a66046a961f464210",
+      "example": "#include <cstring>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 31,
+      "fingerprint": "1d0df4ee2bc8f56cc40a0f17",
+      "example": "#include <cstdlib>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 27,
+      "fingerprint": "3b73ffe939a72044026ed387",
+      "example": "#include <cmath>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 26,
+      "fingerprint": "6143aba35d186ae72da4704e",
+      "example": "#include <cctype>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-006",
+      "path": "plugins/editor/tools/unrealc/unrealc.cpp",
+      "line": 29,
+      "fingerprint": "bcfcd5ce469620b4601ac3bc",
+      "example": "#include <cstdio>",
+      "count": 1
+    }
+  ]
+}
