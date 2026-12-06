@@ -42,3 +42,19 @@ inputs and deployment independently of executable relinking.
 For a significant new decision, record ID, scope, user/source, reason, and the
 active contract. Mark replaced decisions superseded and point to the replacement.
 Do not log every code edit, speculative proposal, or temporary tool limitation.
+
+## ENG-005 -- Flat namespaces and shared systems as plugins
+
+Status: accepted. Source: explicit user correction, 2026-12-05.
+
+Use one application namespace level. Shared systems belong in named plugins;
+gameplay controllers stay in the host game's source. Eliminate catch-all preview
+integration targets and unused runtime plugin registration.
+
+## ENG-006 -- No repository-owned tests
+
+Status: accepted. Source: explicit user correction, 2026-12-05.
+
+All first-party tests and their CMake/CLI/UI integration are removed from engine
+and game source. Codex may create temporary verification under build only.
+Upstream vendored files remain upstream-owned; they are not application suites.

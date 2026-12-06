@@ -75,8 +75,9 @@ Fix new violations; retain the baseline while unrelated old debt is untouched.
 After an authorized cleanup, remove resolved entries without grandfathering
 new ones. Adding a deliberate exception requires an explicit user decision.
 
-Changes to the checker need positive/negative fixtures and its self-tests.
-Do not create tests that merely repeat prose or assert incidental formatting.
+Verify checker changes with temporary positive/negative fixtures under build.
+Do not retain these fixtures or a test suite in source. Never create tests merely
+to repeat prose or assert incidental formatting.
 
 ## Repository and client setup
 
@@ -90,3 +91,11 @@ Keep these files versioned. Git actions must preserve unrelated work. A request
 to maintain guidance is not permission to commit or push every local change.
 Do not change global Git trust, user identity, approval policy, or model defaults
 just to make the setup convenient.
+
+## Placement corrections
+
+Persist namespace depth, shared-plugin boundaries, and temporary-only test policy
+in engine conventions/contracts so all consumers inherit them. Persist a game's
+specific source layout in that game's conventions and architecture map. File or
+symbol relocation does not approve rewriting the legacy baseline: transfer only
+proven existing occurrences, prune removed debt, and reject new violations.

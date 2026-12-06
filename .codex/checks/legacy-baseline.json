@@ -85,14 +85,6 @@
     },
     {
       "rule": "CXX-002",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 12,
-      "fingerprint": "cd10014fa472b79d29a53025",
-      "example": "#include <iostream>",
-      "count": 1
-    },
-    {
-      "rule": "CXX-002",
       "path": "plugins/editor/tools/scenec/scenec.cpp",
       "line": 14,
       "fingerprint": "9a5c158f7ad1fc04ce50718a",
@@ -746,102 +738,6 @@
       "fingerprint": "ccc0ab6dcb2790a67b7deb29",
       "example": "catch (const std::exception& exception)",
       "count": 2
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 629,
-      "fingerprint": "107e5eeb3e4efde6d866d721",
-      "example": "try { fresh.save({}); } catch (const std::exception&) { rejected = true; }",
-      "count": 2
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 447,
-      "fingerprint": "1e262cd7d110812f5726055a",
-      "example": "try",
-      "count": 4
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 451,
-      "fingerprint": "4fcd19ac0afb161aa7414d9f",
-      "example": "catch (const std::runtime_error&)",
-      "count": 3
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 163,
-      "fingerprint": "5c27da3acb648679f55cbe98",
-      "example": "catch (const std::runtime_error&) { badSettings = true; }",
-      "count": 1
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 72,
-      "fingerprint": "74a588657930426c1f8baa81",
-      "example": "throw std::runtime_error( );",
-      "count": 1
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 311,
-      "fingerprint": "88808f008d99038d9a5a8465",
-      "example": "catch (const std::runtime_error&) { codeTargetRejected = true; }",
-      "count": 1
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 560,
-      "fingerprint": "8cfac3528e0cd48e16cc62ff",
-      "example": "catch (const std::runtime_error&) { failedCompile = true; }",
-      "count": 1
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 83,
-      "fingerprint": "a37e43f860a0764755bb8709",
-      "example": "throw std::runtime_error(message);",
-      "count": 1
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 691,
-      "fingerprint": "ccc0ab6dcb2790a67b7deb29",
-      "example": "catch (const std::exception& exception)",
-      "count": 1
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 559,
-      "fingerprint": "d9683b3fc3c69acbb74fc3df",
-      "example": "try { while (session.compiler) { Sleep(5); session.pollCompiler(); } }",
-      "count": 1
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 310,
-      "fingerprint": "df147c1f2fc68e4402ef3399",
-      "example": "try { session.property( , , reflect_detail::read(codeLight)); }",
-      "count": 1
-    },
-    {
-      "rule": "CXX-003",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 162,
-      "fingerprint": "e0483b6dc68bbeac93ef2021",
-      "example": "try { session.request({ , , , }); }",
-      "count": 1
     },
     {
       "rule": "CXX-005",
@@ -2881,214 +2777,6 @@
       "line": 68,
       "fingerprint": "b4105bb810f877ac91ac3495",
       "example": "std::string result;",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 564,
-      "fingerprint": "082f0d916d3bfeef8798c5e3",
-      "example": "check(session.logs(logCursor).find( ) != std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 173,
-      "fingerprint": "141997050023d88670b9f81d",
-      "example": "check(session.browse(root / , ).find( ) == std::string::npos,",
-      "count": 2
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 21,
-      "fingerprint": "178b2e514c62d9596eb6d88d",
-      "example": "std::string label = ;",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 151,
-      "fingerprint": "3a167366695f53a09f1faed4",
-      "example": "browserRoot.find( ) != std::string::npos &&",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 536,
-      "fingerprint": "3a384b957bc1e6e3f917eabb",
-      "example": "check(session.browse(cookFolder, ).find( ) != std::string::npos,",
-      "count": 3
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 544,
-      "fingerprint": "43ac26e651568071dcb1ca14",
-      "example": "check(session.request({ }).find( ) != std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 370,
-      "fingerprint": "4c3283c86b272428d242a24a",
-      "example": "check(text.find( ) != std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 524,
-      "fingerprint": "69849e7e902745a7f33e4aa0",
-      "example": "check(compilerOutput.find( ) != std::string::npos && compilerOutput.find( ) != std::string::npos &&",
-      "count": 2
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 78,
-      "fingerprint": "6f8f863c1379ded95143f944",
-      "example": "const std::string project = utf8(root);",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 354,
-      "fingerprint": "809ebff839bcd6c113160dd2",
-      "example": "check(session.browse(root / , ).find( ) != std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 356,
-      "fingerprint": "92cad54a21ba902be6246f92",
-      "example": "check(session.browse(root, ).find( ) != std::string::npos,",
-      "count": 2
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 527,
-      "fingerprint": "973625efb7d97ecb1d3ffaea",
-      "example": "check(session.request({ , std::to_string(session.nextLogId - 1)}).find( ) != std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 107,
-      "fingerprint": "a3d46776ff77071ce8257ca2",
-      "example": "const std::string duplicate = ;",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 123,
-      "fingerprint": "b0f851998efe03b9c5ad14ad",
-      "example": "check(session.scene.empty() && !session.dirty() && session.state().find( ) != std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 295,
-      "fingerprint": "bc940e272bc908a457515730",
-      "example": "std::vector<uint8_t> image(18 + 16, 0);",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 152,
-      "fingerprint": "be23e15c3c2964371d3e8969",
-      "example": "browserRoot.find( ) == std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 656,
-      "fingerprint": "c03a744d8badd7088091c96e",
-      "example": "const bool verifyOutput = argc == 4 && std::string(argv[3]) == ;",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 368,
-      "fingerprint": "c6aa83923207029545dfe13f",
-      "example": "text.find( ) == std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 150,
-      "fingerprint": "d2e34e63d177db6b584d1021",
-      "example": "check(browserRoot.find( ) != std::string::npos &&",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 171,
-      "fingerprint": "d3c639ec01fdb5171e7924f6",
-      "example": "check(meshFilter.find( ) != std::string::npos && meshFilter.find( ) == std::string::npos,",
-      "count": 2
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 525,
-      "fingerprint": "e9dd4cb9e7324f27fcf79b69",
-      "example": "compilerOutput.find( ) != std::string::npos && compilerOutput.find( ) != std::string::npos,",
-      "count": 2
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 189,
-      "fingerprint": "ecc06466cc78abb13938ca8d",
-      "example": "check(world.get<TestComponent>(camera)->label.find( ) != std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 465,
-      "fingerprint": "ef630eeda77a11c558650018",
-      "example": "const std::string triangle = ;",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 179,
-      "fingerprint": "f16e389ac305514592c0526d",
-      "example": "check(session.browse(root, ).find( ) == std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 280,
-      "fingerprint": "f8a71951ea86b5e67951d27c",
-      "example": "check(!session.record(temporary) && session.state().find( ) == std::string::npos,",
-      "count": 1
-    },
-    {
-      "rule": "CXX-005",
-      "path": "plugins/editor/tests/editor.cpp",
-      "line": 367,
-      "fingerprint": "feaed5fd0ce67472c90d02a3",
-      "example": "check(text.find( ) != std::string::npos &&",
       "count": 1
     },
     {
@@ -5385,6 +5073,278 @@
       "line": 29,
       "fingerprint": "bcfcd5ce469620b4601ac3bc",
       "example": "#include <cstdio>",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "examples/helloworld/src/asset.h",
+      "line": 15,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "examples/helloworld/src/camera.h",
+      "line": 17,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "examples/helloworld/src/components.h",
+      "line": 8,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "examples/helloworld/src/helloworld.cpp",
+      "line": 31,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "examples/helloworld/src/imgui.h",
+      "line": 13,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "examples/helloworld/src/scene.h",
+      "line": 11,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "include/frost/inline/math.inl",
+      "line": 1263,
+      "fingerprint": "897afbb0f029a4cba66385ec",
+      "example": "namespace exact {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "include/frost/inline/sort.inl",
+      "line": 248,
+      "fingerprint": "6722ceb9093c7c1bf8e1454d",
+      "example": "namespace radix_sort_detail {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "include/frost/reflection.h",
+      "line": 155,
+      "fingerprint": "8fc51f41ff6577ddc5e52985",
+      "example": "namespace reflect_detail {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "include/frost/string.h",
+      "line": 603,
+      "fingerprint": "9667df8d759191d775981dc2",
+      "example": "namespace internal {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/editor/src/api.cpp",
+      "line": 11,
+      "fingerprint": "a2e5a40106e904d67279bcde",
+      "example": "namespace frost::editor {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/editor/src/assets.h",
+      "line": 22,
+      "fingerprint": "a2e5a40106e904d67279bcde",
+      "example": "namespace frost::editor {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/editor/src/documents.cpp",
+      "line": 9,
+      "fingerprint": "a2e5a40106e904d67279bcde",
+      "example": "namespace frost::editor {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/editor/src/editor.cpp",
+      "line": 13,
+      "fingerprint": "a2e5a40106e904d67279bcde",
+      "example": "namespace frost::editor {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/editor/src/session.cpp",
+      "line": 9,
+      "fingerprint": "a2e5a40106e904d67279bcde",
+      "example": "namespace frost::editor {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/editor/src/session.h",
+      "line": 19,
+      "fingerprint": "a2e5a40106e904d67279bcde",
+      "example": "namespace frost::editor {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/editor/src/viewport.cpp",
+      "line": 14,
+      "fingerprint": "a2e5a40106e904d67279bcde",
+      "example": "namespace frost::editor {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/editor/src/wire.h",
+      "line": 12,
+      "fingerprint": "a2e5a40106e904d67279bcde",
+      "example": "namespace frost::editor {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/graphics/tools/shaderc/pp.cpp",
+      "line": 18,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/graphics/tools/shaderc/shaderc_dxil.cpp",
+      "line": 34,
+      "fingerprint": "fa1720ee1b9e45cefb3ad702",
+      "example": "namespace bgfx { namespace dxil {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/graphics/tools/shaderc/shaderc_glsl.cpp",
+      "line": 29,
+      "fingerprint": "68d62382d70613178660e299",
+      "example": "namespace bgfx { namespace glsl {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/graphics/tools/shaderc/shaderc_hlsl.cpp",
+      "line": 33,
+      "fingerprint": "ff168ef74cabafccbc9af527",
+      "example": "namespace bgfx { namespace hlsl {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/graphics/tools/shaderc/shaderc_metal.cpp",
+      "line": 52,
+      "fingerprint": "63b289a1f6ea8bda39611aaa",
+      "example": "namespace bgfx { namespace metal {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/graphics/tools/shaderc/shaderc_spirv.cpp",
+      "line": 67,
+      "fingerprint": "02fd69de76518da68fc1a7af",
+      "example": "namespace bgfx { namespace spirv {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "plugins/graphics/tools/shaderc/shaderc_wgsl.cpp",
+      "line": 56,
+      "fingerprint": "5e943c963e3c20603fe402d2",
+      "example": "namespace bgfx { namespace wgsl {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/bitarray.cpp",
+      "line": 12,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/debug.cpp",
+      "line": 1566,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/frost.cpp",
+      "line": 96,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/hash.cpp",
+      "line": 151,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/literal-parser.cpp",
+      "line": 11,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/os.cpp",
+      "line": 502,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/profiler.cpp",
+      "line": 11,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/string.cpp",
+      "line": 863,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
+      "count": 1
+    },
+    {
+      "rule": "CXX-008",
+      "path": "src/superluminal.cpp",
+      "line": 12,
+      "fingerprint": "54a9260f25582e84921e8996",
+      "example": "namespace {",
       "count": 1
     }
   ]

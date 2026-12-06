@@ -22,3 +22,11 @@ Applies to engine plugins and game-provided implementations alike.
 Inspect each plugin's `plugin.h`, descriptor, system registration, and target
 definition. Verify startup, missing dependency, runtime-only, and close behavior
 when changing composition.
+
+Shared reusable systems are plugins. Keep registration and service ownership
+explicit; a generic `preview` library is not a substitute for a world-generation
+plugin. Separate gameplay-specific controllers from shared data/generation and
+authoring inspection. Use one flat application namespace across plugin APIs and
+implementations. Register only services the runtime actually uses. An engine
+scene asset compiler may need the scene library without the application needing
+`frost::ScenePlugin` at runtime.

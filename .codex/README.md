@@ -15,7 +15,7 @@ automatic instruction import. Follow its required reading before writing code.
 | Asset formats, import, compilation, dependencies | [Asset contract](contracts/assets.md) |
 | Rendering, shaders, GPU resources | [Graphics contract](contracts/graphics.md) |
 | Native host, WPF, authoring, previews | [Editor contract](contracts/editor.md) |
-| CMake, builds, verification | [Build and test](build-and-test.md) |
+| CMake, builds, verification | [Build and verification](build-and-verify.md) |
 | A recurring failure | [Pitfalls](pitfalls.md) |
 | A substantial multi-step task | [Plan lifecycle](plans/README.md) |
 | Why a boundary exists | [Decisions](decisions.md) |

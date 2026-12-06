@@ -19,9 +19,12 @@ same authorized task. Update an existing rule instead of accumulating conflictin
 notes. Do not write during a planning-only or explicitly read-only task. Current
 user instructions take precedence over these repository instructions.
 
-Use `.codex/build-and-test.md` to select relevant validation. Run the shared
+Use `.codex/build-and-verify.md` to select relevant validation. Run the shared
 convention check after C++ or CMake edits. It detects a defined subset of rules;
 a passing result does not certify all coding or architectural requirements.
 
 Do not modify unrelated work or clean up the legacy baseline incidentally.
 Instruction files do not grant filesystem permissions or authorize publishing.
+
+Shared systems use plugins; application namespaces stay flat. Keep all tests
+Codex creates under build only; do not retain source test suites or test targets.

@@ -11,7 +11,7 @@ Existing conflicting engine/tool code is also not an exemption.
   exceptions scoped to that task; change lasting rules only when explicitly
   directed. Higher-priority platform instructions remain applicable.
 - These C++ rules apply to first-party runtime, plugins, native editor code,
-  tools, examples, and tests in both engine and game. Tools are not a blanket
+  tools, examples, and temporary verification code in both engine and game. Tools are not a blanket
   exception for STL, streams, or exceptions.
 - Use idiomatic C# for managed WPF code and the host language's conventions for
   scripts. Shared dependency, authoring, validation, and maintenance rules still
@@ -100,6 +100,16 @@ Look at `include/frost/allocator.h`, `error.h`, `handle.h`, `ecs.h`, and the pin
 bgfx/bx headers for concrete style. Those references do not override these rules
 when a legacy declaration conflicts with them.
 
+## CXX-008 -- One application namespace level
+
+Use only the flat application namespace: `frost` in the engine or `ritual` in
+the game and its plugins. Do not add nested namespaces such as
+`ritual::terrain`, `ritual::authoring`, or `frost::detail`. Do not nest anonymous
+namespaces inside them. Use descriptive type/function names and file-local
+`static` helpers rather than creating namespace hierarchies. Namespace aliases
+to existing external APIs are not new scopes; do not use aliases to disguise a
+new application hierarchy. This rule concerns C++, not managed C# namespaces.
+
 ## OWN-001 -- Explicit ownership and allocation
 
 Make the owner, allocator, lifetime, and release operation clear. Use engine
@@ -135,6 +145,13 @@ Do not edit third-party CMake merely to remove its upstream convenience targets.
 The engine is game-independent. Runtime code must not depend on the authoring
 editor. Editors author assets and invoke compiler tools; they are not scripting,
 packaging, or game-maker frameworks. No circular module or asset dependencies.
+Shared reusable systems belong in plugins, with explicit descriptors/resources
+and `PluginI` registration. Do not create catch-all integration libraries named
+`preview` or put player/game policy into a shared plugin. Name a plugin for its
+actual responsibility. Check whether an existing engine plugin is used before
+registering it; do not keep unused runtime plugins "just in case". Compiler-only
+library dependencies do not imply runtime plugin registration.
+
 Apply the detailed ECS, plugin, asset, graphics, and editor contracts to both
 engine implementations and game implementations of these systems.
 
@@ -149,3 +166,18 @@ GPU behavior, performance, or physical gamepad input.
 
 Use [maintenance.md](maintenance.md) to persist chat corrections. Never use
 Ritual's existing style to weaken these shared requirements.
+
+## WORK-002 -- Temporary tests only
+
+Do not retain first-party tests, fixtures, self-test modes, test targets/options,
+or CTest registrations in either engine or game. Any tests Codex needs must be
+created inside the active build directory and remain unsubmitted artifacts,
+removed when that build directory is deleted. This includes tests for guidance
+checkers. Do not promote temporary tests into source during later maintenance.
+Preserve upstream tests inside vendored dependencies; keep them disabled in the
+application build. Production depth/alpha/hit-testing and asset/runtime validation
+are application behavior, not test suites to remove.
+
+Static convention tools remain engineering tools. Their temporary verification
+fixtures also belong under build. Follow the same rule for runtime harnesses,
+test assets, test scripts, and generated reports.

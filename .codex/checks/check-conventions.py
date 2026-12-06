@@ -156,7 +156,28 @@ def inspect_text(relative, text):
     if cmake:
         for match in re.finditer(r'\badd_custom_target\s*\(', code, re.IGNORECASE):
             record('BUILD-001', match.start(), match.end())
+        for match in re.finditer(r'\b(?:enable_testing|add_test)\s*\(|\binclude\s*\(\s*CTest\b', code, re.IGNORECASE):
+            record('WORK-002', match.start(), match.end())
         return findings
+
+    # Track namespace definitions through ordinary braces; aliases are not scopes.
+    openings = {}
+    stack = []
+    for token in re.finditer(r'\bnamespace\b|[{}]', code):
+        if token.group(0) == 'namespace':
+            definition = re.match(r'\s*([A-Za-z_]\w*(?:\s*::\s*(?:inline\s+)?[A-Za-z_]\w*)*)?\s*\{', code[token.end():])
+            if definition:
+                brace = token.end() + definition.end() - 1
+                openings[brace] = (token.start(), definition.group(1))
+        elif token.group(0) == '{':
+            scope = openings.get(token.start())
+            if scope:
+                start, name = scope
+                if name is None or '::' in name or any(stack):
+                    record('CXX-008', start, token.end())
+            stack.append(scope is not None)
+        elif stack:
+            stack.pop()
 
     for rule, pattern in PATTERNS:
         for match in pattern.finditer(code):
@@ -187,6 +208,24 @@ def scan(root):
             findings.extend(inspect_text(path.relative_to(root).as_posix(),
                                          path.read_text(encoding='utf-8-sig')))
     return sorted(findings, key=lambda item: (item.path, item.line, item.rule))
+
+
+def source_test_files(root):
+    paths = []
+    excluded = EXCLUDED - {'.codex', '.agents'}
+    for directory, children, files in os.walk(root, followlinks=False):
+        children[:] = sorted(name for name in children if name.lower() not in excluded
+                             and not name.lower().startswith('cmake-build-')
+                             and not Path(directory, name).is_symlink())
+        for name in files:
+            path = Path(directory, name)
+            relative = path.relative_to(root)
+            in_tests = any(part.lower() in {'test', 'tests'} for part in relative.parts[:-1])
+            test_name = (re.match(r'(?i)(?:tests?|test[-_].*|.*[-_.]tests?)$', path.stem)
+                         or re.search(r'(?:Tests?|Test[A-Z]\w*)$', path.stem))
+            if in_tests or (test_name and path.suffix.lower() in CPP_SUFFIXES | {'.py', '.ps1', '.cs', '.cmake'}):
+                paths.append(relative.as_posix())
+    return sorted(paths)
 
 
 def counts(findings):
@@ -246,6 +285,11 @@ def main(argv=None):
     if not root.is_dir():
         raise ValueError('Root must be a directory')
     findings = scan(root)
+    forbidden = source_test_files(root)
+    if forbidden:
+        for relative in forbidden:
+            print(f'{relative}: WORK-002: Tests belong only under the build directory.')
+        return 1
     current = counts(findings)
     if args.write_baseline:
         if args.prune_baseline or args.strict:

@@ -18,13 +18,15 @@ Python 3.10+ and its standard library are sufficient; no packages are installed.
 - CXX-004: language RTTI expressions.
 - CXX-005: a documented list of allocating STL/ownership/task/filesystem types.
 - CXX-006: C++ wrappers for C runtime headers.
+- CXX-008: nested, qualified, or anonymous C++ namespace definitions.
+- WORK-002: source-owned test files and CMake test registration.
 - BUILD-001: first-party `add_custom_target` calls, case-insensitively.
 
 The lexical scanner masks comments, normal/raw strings and character literals,
 and CMake quoted/bracket arguments. It is not an AST, preprocessor, formatter,
 or architecture proof. It does not verify every enum wrapper, naming convention,
 allocator behavior, hidden allocation, macro expansion, alias, dependency cycle,
-or runtime/editor boundary. Those still need review and relevant tests.
+or runtime/editor boundary. Those still need review and relevant build-local verification.
 
 C++ files and CMake definitions are scanned. Managed C#, scripts, docs, generated
 amalgamations, compiled shader headers (`*.bin.h`, `*.bin.cpp`), `.codex`,
@@ -43,7 +45,6 @@ Fingerprints use masked normalized code lines, not diagnostic line numbers.
 
 ```powershell
 python .codex/checks/check-conventions.py --root . --strict --report build/conventions-all.json
-python .codex/checks/test-conventions.py
 ```
 
 Strict mode fails while any debt exists. A passing normal scan means zero new
@@ -60,3 +61,5 @@ These checks are available locally; they are not claimed to be wired into CMake,
 Git hooks, or CI. The root instructions require running them for relevant edits.
 Integrating a build/CI gate can be a separate focused change without adding a
 custom target or changing publication settings.
+
+Checker verification fixtures must be created under build only (WORK-002).
