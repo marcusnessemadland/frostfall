@@ -27,8 +27,33 @@ Shared foundation for engine assets and game-specific asset types. Inspect
   Launch tools with correctly quoted argument/path boundaries; no shell-built
   destructive operations or unnecessary visible helper windows.
 - Coordinate conventions are part of the asset interface: units, up/forward axes,
-  handedness, winding, UVs, pivots, bounds, and semantic/hull rotations.
+  handedness, winding, UVs, pivots, bounds, and semantic/hull rotations. Authored
+  interfaces, collision and height samples must use the converted mesh space,
+  including import reflections. Evaluate generated surface samples on the actual
+  triangulation; bilinear interpolation can disagree with non-planar quads.
 
 Common envelope version and type-specific payload versions are different things.
 Inspect their declarations; do not freeze numeric values in guidance that can
 become stale. Raw backend shader outputs are not automatically common envelopes.
+
+## ASSET-OFFLINE-001 -- Standard geometry interchange
+
+User direction, 2026-12-08: glTF is the standard offline geometry format.
+Geometry import/compiler workflows must support .gltf and its companion buffers
+and images; GLB is also appropriate. Preserve node transforms, units, normals,
+UVs and persistent asset identity. Validate/copy complete local packages and
+track companion-file changes. State unsupported glTF features explicitly.
+Legacy readers may remain for existing content; runtime consumes validated
+compiled assets rather than depending on glTF source or authoring tools.
+## ASSET-LAYOUT-001 -- Source, metadata and runtime trees
+
+User direction, 2026-12-09: source art and companions belong under
+`offline/.source/`; editable `.asset` documents belong in visible category
+folders under `offline/`. Imports preserve complete source packages and create
+persistent metadata, rather than putting raw art beside runtime executables.
+The asset browser shows the offline tree, supports creating folders, and marks
+assets needing compilation when their runtime output is missing or stale.
+Explicit editor compilation writes `runtime/<same-relative-path>.bin` for
+`offline/<same-relative-path>.asset`, preserving folder structure. Saving and
+previewing do not publish runtime assets. Keep temporary authoring snapshots
+under hidden offline/runtime subdirectories and clean them after use.

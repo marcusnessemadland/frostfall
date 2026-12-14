@@ -58,3 +58,22 @@ Status: accepted. Source: explicit user correction, 2026-12-05.
 All first-party tests and their CMake/CLI/UI integration are removed from engine
 and game source. Codex may create temporary verification under build only.
 Upstream vendored files remain upstream-owned; they are not application suites.
+
+## ASSET-LAYOUT-001 -- Offline documents and matching runtime paths
+
+Accepted, 2026-12-09, explicit user direction during Ritual authoring work.
+Raw art and companion packages live under offline/.source, categorized .asset
+documents under offline, and explicitly compiled .bin files under the same
+relative folders in runtime. The editor browses offline, creates folders and
+marks missing/stale outputs. See the active asset contract. Ritual additionally
+requests simple POST_BUILD runtime copying; this is an application-specific
+deployment exception, not authorization to weaken other generated-work rules.
+
+## VEGETATION-001 -- Camera-covered top-down grass
+
+Accepted user direction, 2026-12-11, during Ritual renderer work: a grass-detail
+distance cutoff is visible in the top-down game camera. Keep detailed blades
+over the viewport and cull outside it; zoomed-out editor views may cost more.
+Use stable cached instances with padded frustum bounds and explicit upload
+budgets. This supersedes Ritual's 20-35 m fade and first-2,048 transient cap.
+It does not promise view-independent constant cost. See GRAPHICS-VEGETATION-001.
