@@ -151,8 +151,11 @@ static const CoordinateSystemMapping s_coordinateSystemMappings[] =
 	{ "rh-up+z", { bx::Handedness::Right, Axis::PositiveZ, Axis::PositiveY } },
 };
 
+#include "skin_import.h"
+
 struct Mesh
 {
+	SkinImport skin;
 	Vec3Array     m_positions;
 	Vec3Array     m_normals;
 	Vec3Array     m_texcoords;
@@ -811,7 +814,13 @@ void processGltfNode(cgltf_node* _node, Mesh* _mesh, Group* _group, bool _hasBc)
 	if (NULL != mesh)
 	{
 		float nodeToWorld[16];
-		cgltf_node_transform_world(_node, nodeToWorld);
+		uint16_t palette = 0;
+		if (NULL != _node->skin)
+		{
+			palette = appendSkin(_mesh->skin, *_node->skin);
+			bx::mtxIdentity(nodeToWorld); // glTF skins operate on mesh-local positions.
+		}
+		else { cgltf_node_transform_world(_node, nodeToWorld); }
 		float nodeToWorldNormal[16];
 		bx::mtxCofactor(nodeToWorldNormal, nodeToWorld);
 		const float nodeDeterminant = bx::dot(bx::cross(bx::load<bx::Vec3>(nodeToWorld),
@@ -837,6 +846,11 @@ void processGltfNode(cgltf_node* _node, Mesh* _mesh, Group* _group, bool _hasBc)
 			stl::vector<Tangent> tangents;
 
 			cgltf_size numVertex = primitive->attributes[0].data->count;
+			if (NULL != _node->skin)
+			{
+				importSkinVertices(_mesh->skin, *primitive, palette, uint32_t(_node->skin->joints_count)
+					, _mesh->m_positions.size(), numVertex);
+			}
 
 			int32_t basePositionIndex = (int32_t)_mesh->m_positions.size();
 			int32_t baseNormalIndex   = (int32_t)_mesh->m_normals.size();
@@ -1018,10 +1032,18 @@ void parseGltf(char* _data, uint32_t _size, Mesh* _mesh, bool _hasBc, const bx::
 
 		if (result == cgltf_result_success)
 		{
+			if (data->skins_count)
+			{
+				if (cgltf_result_success != cgltf_validate(data)) { skinError("Invalid glTF document."); }
+				prepareSkinNames(_mesh->skin, *data);
+			}
 			_mesh->m_gltfMaterials = data->materials;
 			for (cgltf_size sceneIndex = 0; sceneIndex < data->scenes_count; ++sceneIndex)
 			{
 				cgltf_scene* scene = &data->scenes[sceneIndex];
+				// The animation importer selects the default scene, or scene zero.
+				if (data->skins_count && scene != (data->scene ? data->scene : data->scenes)) { continue; }
+
 
 				for (cgltf_size nodeIndex = 0; nodeIndex < scene->nodes_count; ++nodeIndex)
 				{
@@ -1310,6 +1332,8 @@ int main(int _argc, const char* _argv[])
 
 		float transform[16];
 		bx::mtxMul(transform, meshInvTranform, outTransform);
+		bx::memCopy(mesh.skin.sourceToMesh, transform, sizeof(transform));
+		for (uint32_t i = 0; i < 12; ++i) { mesh.skin.sourceToMesh[i] *= scale; }
 
 		if (mtxDeterminant(transform) < 0.0f )
 		{
@@ -1449,6 +1473,12 @@ int main(int _argc, const char* _argv[])
 		}
 	}
 
+	if (!mesh.skin.bindings.empty())
+	{
+		mesh.skin.vertices.resize(mesh.m_positions.size());
+		layout.add(bgfx::Attrib::Indices, 4, bgfx::AttribType::Uint16, false, true);
+		layout.add(bgfx::Attrib::Weight, 4, bgfx::AttribType::Float);
+	}
 	layout.end();
 
 	uint32_t stride = layout.getStride();
@@ -1509,7 +1539,7 @@ int main(int _argc, const char* _argv[])
 	header.dependencyCount = uint32_t(dependencies.size());
 	header.payloadOffset = frost::kAssetHeaderSize + header.dependencyCount * frost::kAssetDependencySize;
 	header.type = frost::kAssetTypeMesh;
-	header.payloadVersion = frost::kMeshVersion;
+	header.payloadVersion = mesh.skin.bindings.empty() ? 5 : frost::kMeshVersion;
 	header.guid = guid;
 	uint8_t headerBytes[frost::kAssetHeaderSize];
 	frost::writeAssetHeader(headerBytes, sizeof(headerBytes), header, frost::ErrorAssert{});
@@ -1529,6 +1559,18 @@ int main(int _argc, const char* _argv[])
 		bx::writeLE(&writer, uint16_t(slot.name.size()), &err);
 		bx::write(&writer, slot.name.c_str(), uint32_t(slot.name.size()), &err);
 		bx::writeLE(&writer, slot.dependency, &err);
+	}
+	if (!mesh.skin.bindings.empty())
+	{
+		bx::writeLE(&writer, uint16_t(mesh.skin.bindings.size()), &err);
+		for (float value : mesh.skin.sourceToMesh) { writeMeshFloat(&writer, value, &err); }
+		for (const frost::MeshSkinBinding& joint : mesh.skin.bindings)
+		{
+			uint16_t length = uint16_t(strlen(joint.name));
+			bx::writeLE(&writer, length, &err);
+			bx::write(&writer, joint.name, length, &err);
+			for (float value : joint.inverseBind) { writeMeshFloat(&writer, value, &err); }
+		}
 	}
 	uint32_t numGroups = 0;
 	frost::MeshBvh rays;
@@ -1627,6 +1669,12 @@ int main(int _argc, const char* _argv[])
 			{
 				Index3& index = triangle.m_index[edge];
 
+				if (!mesh.skin.bindings.empty())
+				{
+					const SkinVertex& skin = mesh.skin.vertices[index.m_position];
+					bx::memCopy(vertices + layout.getOffset(bgfx::Attrib::Indices), skin.joints, sizeof(skin.joints));
+					bx::memCopy(vertices + layout.getOffset(bgfx::Attrib::Weight), skin.weights, sizeof(skin.weights));
+				}
 				float* position = (float*)(vertices + positionOffset);
 				bx::memCopy(position, &mesh.m_positions[index.m_position], 3*sizeof(float) );
 

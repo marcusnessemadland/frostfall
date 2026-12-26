@@ -37,6 +37,8 @@ namespace frost
 		NativeWindowHandleType::Enum nativeWindowHandleType = NativeWindowHandleType::Default;
 		uint32_t width = 0;
 		uint32_t height = 0;
+		uint32_t windowWidth = 0;  // Logical window coordinates used by input and UI.
+		uint32_t windowHeight = 0;
 	};
 
 } // namespace frost

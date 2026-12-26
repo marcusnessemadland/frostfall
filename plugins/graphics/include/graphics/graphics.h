@@ -6,6 +6,7 @@
 #ifndef FROST_PLUGIN_GRAPHICS_H_HEADER_GUARD
 #define FROST_PLUGIN_GRAPHICS_H_HEADER_GUARD
 
+#include <mesh/skin.h>
 #include <frost/ecs.h>
 #include <frost/reflection.h>
 #include <frost/asset.h>
@@ -19,7 +20,7 @@ namespace frost
 	FROST_ERROR_RESULT(kErrorMeshCreate, FROST_MAKEFOURCC('m', 's', 'h', 'c') );
 	FROST_ERROR_RESULT(kErrorMeshFormat, FROST_MAKEFOURCC('m', 's', 'h', 'f') );
 	constexpr uint32_t kAssetTypeMesh = FROST_MAKEFOURCC('M', 'E', 'S', 'H');
-	constexpr uint32_t kMeshVersion = 5;
+	constexpr uint32_t kMeshVersion = 6;
 
 	FROST_HANDLE(TextureHandle);
 	FROST_ERROR_RESULT(kErrorTextureCreate, FROST_MAKEFOURCC('t', 'x', 'c', 'r') );
@@ -409,6 +410,8 @@ namespace frost
 	MeshHandle createMesh(MeshHandle _source, const MaterialHandle* _materials, uint16_t _numMaterials, Error* _err = ErrorIgnore{});
 
 	///
+	frost::MeshSkinView getMeshSkin(MeshHandle _handle);
+
 	Guid getGuid(MeshHandle _handle);
 
 	///

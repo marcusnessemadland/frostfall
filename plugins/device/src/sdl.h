@@ -384,6 +384,9 @@ namespace frost
 
 		int32_t width = 0;
 		int32_t height = 0;
+		SDL_GetWindowSize(_window, &width, &height);
+		_display->windowWidth = uint32_t(width);
+		_display->windowHeight = uint32_t(height);
 		SDL_GetWindowSizeInPixels(_window, &width, &height);
 		_display->width = ((uint32_t)(width));
 		_display->height = ((uint32_t)(height));
@@ -499,6 +502,16 @@ namespace frost
 						if (event.window.windowID == windowId)
 						{
 							_control->app->exit();
+						}
+
+						break;
+					}
+					case SDL_EVENT_WINDOW_RESIZED:
+					{
+						if (event.window.windowID == windowId)
+						{
+							_display->windowWidth = uint32_t(event.window.data1);
+							_display->windowHeight = uint32_t(event.window.data2);
 						}
 
 						break;
@@ -652,6 +665,8 @@ namespace frost
 			_display->nativeDisplay = NULL;
 			_display->width = 0;
 			_display->height = 0;
+			_display->windowWidth = 0;
+			_display->windowHeight = 0;
 
 			SDL_Quit();
 		}

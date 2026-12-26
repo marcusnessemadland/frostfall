@@ -18,6 +18,7 @@ Tool reuse does not require building the default graphics/editor plugins.
 | `plugins/device/` | SDL platform window, input, display/native handles |
 | `plugins/graphics/` | Default bgfx renderer and graphics asset services |
 | `plugins/graphics/tools/` | Mesh, texture, material, and shader compilers |
+| `plugins/animation/` | Cooked skeletons and animation clips, ozz runtime and glTF compilers |
 | `plugins/scene/` | Scene assets, typed dependencies, reflected component instantiation and entity lifetime |
 | `plugins/editor/` | Native authoring session, WPF host/bridge, documents, preview; scene/import tools |
 | `plugins/imgui/` | Optional immediate-mode UI integration |

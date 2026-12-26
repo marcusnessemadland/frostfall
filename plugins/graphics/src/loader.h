@@ -13,6 +13,8 @@
 #include <frost/hash.h>
 #include <meshoptimizer/src/meshoptimizer.h>
 
+#include "skin/skin_io.h"
+
 namespace frost
 {
 	static TextureHandle textureCreate(const Memory* _mem, Error* _err)
@@ -727,7 +729,7 @@ namespace frost
 			return handle;
 		}
 		if (kAssetTypeMesh != header.type ||
-			(4 != header.payloadVersion && kMeshVersion != header.payloadVersion) ||
+			(header.payloadVersion < 4 || header.payloadVersion > kMeshVersion) ||
 			header.dependencyCount != _numMaterials || (0 != _numMaterials && NULL == _materials))
 		{
 			FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh asset type, version, or dependencies are unsupported.");
@@ -821,11 +823,20 @@ namespace frost
 			}
 		}
 
+		MeshSkinView skin;
+		if (NULL == mesh.geometry && header.payloadVersion == 6
+			&& !readSkinPalette(reader, skin, s_meshContext->allocator, _err))
+		{
+			FROST_ERROR_SET(_err, kErrorMeshFormat, "Invalid mesh skin palette.");
+			destroyMesh(mesh);
+			return handle;
+		}
 		if (NULL == mesh.geometry)
 		{
 			mesh.lods = (MeshLod*)alloc(s_meshContext->allocator, sizeof(MeshLod) * mesh.numLods);
 			if (NULL == mesh.lods)
 			{
+				free(s_meshContext->allocator, const_cast<MeshSkinBinding*>(skin.bindings));
 				destroyMesh(mesh);
 				FROST_ERROR_SET(_err, kErrorMeshCreate, "Unable to allocate mesh LODs.");
 				return handle;
@@ -859,6 +870,11 @@ namespace frost
 				{
 					MeshSection& group = lod.sections[ii];
 					if (!readMeshSection(reader, group, _err)) { break; }
+					if (!validSkinVertices(group.layout, group.vertices->data, group.numVertices, skin.count))
+					{
+						FROST_ERROR_SET(_err, kErrorMeshFormat, "Invalid vertex skin influences.");
+						break;
+					}
 					if (group.materialSlot >= mesh.numMaterials)
 					{
 						FROST_ERROR_SET(_err, kErrorMeshFormat, "Mesh group material slot is invalid.");
@@ -899,6 +915,7 @@ namespace frost
 
 		if (!_err->isOk() )
 		{
+			free(s_meshContext->allocator, const_cast<MeshSkinBinding*>(skin.bindings));
 			destroyMesh(mesh);
 			return handle;
 		}
@@ -907,6 +924,7 @@ namespace frost
 		{
 			MeshGeometry* geometry = (MeshGeometry*)alloc(s_meshContext->allocator, sizeof(MeshGeometry));
 			FROST_PLACEMENT_NEW(geometry, MeshGeometry)();
+			geometry->skin = skin;
 			geometry->rays = std::move(rays);
 			geometry->materialNames = mesh.materialNames;
 			uploadMeshLods(mesh.lods, mesh.numLods);

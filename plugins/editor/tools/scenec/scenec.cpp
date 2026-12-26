@@ -119,7 +119,7 @@ static std::string meshVariant(const std::filesystem::path& _runtime,
 	Memory memory{ bytes.data(), uint32_t(bytes.size()) };
 	AssetHeader header;
 	if (!readAssetHeader(&memory, &header, &_err) || header.type != kAssetTypeMesh
-		|| (header.payloadVersion != 4 && header.payloadVersion != kMeshVersion)) { return {}; }
+		|| (header.payloadVersion < 4 || header.payloadVersion > kMeshVersion)) { return {}; }
 	MemoryReader reader(bytes.data() + header.payloadOffset, header.payloadSize);
 	reader.seek(2, Whence::Current); // LOD count precedes material slots.
 	uint16_t slots = 0; readHE(&reader, slots, true, &_err);

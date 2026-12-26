@@ -251,6 +251,7 @@ namespace frost
 	{
 		MeshGeometry* next = NULL;
 		MeshBvh rays;
+		MeshSkinView skin;
 		uint32_t rayOffset = 0;
 		Aabb bounds;
 		char** materialNames = NULL; // Shared immutable slot metadata.
@@ -350,6 +351,7 @@ namespace frost
 		destroyMeshLods(_geometry->lods, _geometry->numLods);
 		for (uint16_t ii = 0; ii < _geometry->numMaterials; ++ii) { free(s_meshContext->allocator, _geometry->materialNames[ii]); }
 		free(s_meshContext->allocator, _geometry->materialNames);
+		free(s_meshContext->allocator, const_cast<MeshSkinBinding*>(_geometry->skin.bindings));
 		_geometry->~MeshGeometry();
 		free(s_meshContext->allocator, _geometry);
 	}
@@ -419,6 +421,12 @@ namespace frost
 	{
 		const MeshRef* mesh = getMeshRef(_handle);
 		return NULL != mesh && _slot < mesh->numMaterials ? StringView(mesh->materialNames[_slot]) : StringView();
+	}
+
+	MeshSkinView getMeshSkin(MeshHandle _handle)
+	{
+		const MeshRef* mesh = getMeshRef(_handle);
+		return NULL != mesh ? mesh->geometry->skin : MeshSkinView{};
 	}
 
 	Guid getGuid(MeshHandle _handle)

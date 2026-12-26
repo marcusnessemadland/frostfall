@@ -38,7 +38,7 @@ become stale. Raw backend shader outputs are not automatically common envelopes.
 
 ## ASSET-OFFLINE-001 -- Standard geometry interchange
 
-User direction, 2026-12-08: glTF is the standard offline geometry format.
+User direction, 2026-12-08: glTF and GLB are the officially supported offline interchange formats for geometry, skeletons and animation clips.
 Geometry import/compiler workflows must support .gltf and its companion buffers
 and images; GLB is also appropriate. Preserve node transforms, units, normals,
 UVs and persistent asset identity. Validate/copy complete local packages and
@@ -57,3 +57,18 @@ Explicit editor compilation writes `runtime/<same-relative-path>.bin` for
 `offline/<same-relative-path>.asset`, preserving folder structure. Saving and
 previewing do not publish runtime assets. Keep temporary authoring snapshots
 under hidden offline/runtime subdirectories and clean them after use.
+
+## Animation and mesh skinning
+
+Animation owns skeleton hierarchy, rest poses and clips. Graphics owns mesh
+joint indices, weights, named palette entries and inverse bind matrices. Neither
+plugin links the other. Clients resolve a mesh palette against skeleton joint
+names. Mesh palette order and animation track order may differ.
+
+See [the animation plugin](../../plugins/animation/README.md) for cooking and
+lifetime rules. Mesh v6 adds a skin palette after the material slots. Each entry
+has a length-prefixed UTF-8 name and a column-major inverse bind matrix. A
+column-major source-to-mesh matrix precedes the entries. Vertex layouts carry
+four unsigned 16-bit indices and four float weights. Rigid primitives in a
+mixed mesh have zero weights. Static meshes continue to cook as v5 and both
+runtime readers accept v4, v5 and v6.
