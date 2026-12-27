@@ -1,0 +1,23 @@
+set(BUILD_SHARED_LIBS OFF)
+set(OVERRIDE_CXX_FLAGS OFF)
+set(INTERPROCEDURAL_OPTIMIZATION OFF)
+set(ENABLE_ALL_WARNINGS OFF)
+set(ENABLE_INSTALL OFF)
+set(DEBUG_RENDERER_IN_DEBUG_AND_RELEASE OFF)
+set(PROFILER_IN_DEBUG_AND_RELEASE OFF)
+if(MSVC AND (NOT CMAKE_MSVC_RUNTIME_LIBRARY OR CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "DLL"))
+	set(USE_STATIC_MSVC_RUNTIME_LIBRARY OFF)
+endif()
+add_subdirectory(3rdparty/JoltPhysics/Build EXCLUDE_FROM_ALL)
+
+add_library(physics include/physics/plugin.h include/physics/physics.h src/physics.cpp)
+target_include_directories(physics PUBLIC include)
+target_link_libraries(physics PUBLIC frost PRIVATE Jolt)
+set_target_properties(physics PROPERTIES FOLDER "frost/plugins/physics")
+
+include(CMakeDependentOption)
+cmake_dependent_option(FROST_BUILD_TOOLS_COLLISIONC "Build collision compiler." ON
+	"FROST_BUILD_TOOLS;NOT CMAKE_CROSSCOMPILING" OFF)
+if(FROST_BUILD_TOOLS_COLLISIONC)
+	add_subdirectory(tools)
+endif()

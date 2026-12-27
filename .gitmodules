@@ -8,3 +8,9 @@
 [submodule "plugins/animation/3rdparty/ozz-animation"]
 	path = plugins/animation/3rdparty/ozz-animation
 	url = https://github.com/guillaumeblanc/ozz-animation.git
+[submodule "plugins/physics/3rdparty/JoltPhysics"]
+	path = plugins/physics/3rdparty/JoltPhysics
+	url = https://github.com/jrouwe/JoltPhysics.git
+[submodule "plugins/physics/3rdparty/cgltf"]
+	path = plugins/physics/3rdparty/cgltf
+	url = https://github.com/jkuhlmann/cgltf.git

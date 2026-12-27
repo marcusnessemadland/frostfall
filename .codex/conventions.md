@@ -125,6 +125,9 @@ Respect established move/destruction hooks and borrowed-pointer lifetimes.
 
 ## API-001 -- Small, explicit APIs
 
+Keep development-time validation and error handling to the minimum needed for
+correct behavior. Prefer straight-line code that is easy to step through in the IDE.
+
 Prefer records, functions, handles, and existing interfaces to deep inheritance.
 Document ownership, units, coordinate systems, thread affinity, and failures.
 Keep game policy out of engine interfaces. Reuse an existing engine facility
